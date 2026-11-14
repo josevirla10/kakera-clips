@@ -46,7 +46,10 @@ export default function App() {
 
   // Primero la configuración (incluye la carpeta de FFmpeg), luego detectar encoders.
   useEffect(() => {
-    useSettings.getState().load().then(refreshEncoders);
+    useSettings.getState().load().then(() => {
+      useApp.getState().loadMemory();
+      refreshEncoders();
+    });
   }, []);
 
   useEffect(() => {

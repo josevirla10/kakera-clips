@@ -30,7 +30,8 @@
     "upscaled": "Ampliado ×{factor}",
     "upscaledTip": "El recorte es más pequeño que su espacio en el 9:16 y se verá pixelado. Amplía el recorte o reduce el espacio.",
     "hiddenArea": "fuera de cuadro",
-    "shortcuts": "Rueda: ↑ agrandar ↓ reducir · Shift: proporción libre · Flechas: mover (Shift ×10) · Esc: deseleccionar"
+    "shortcuts": "Rueda: ↑ agrandar ↓ reducir · Shift: proporción libre · Flechas: mover (Shift ×10) · Esc: deseleccionar",
+    "resetTip": "Vuelve a la posición original de este recorte"
   },
   "templates": {
     "title": "Plantillas",
@@ -53,7 +54,10 @@
     "half-half": {
       "name": "50 / 50",
       "description": "Pantalla dividida exacta"
-    }
+    },
+    "customized": "Tiene recortes guardados",
+    "reset": "Restablecer plantilla",
+    "resetTip": "Restablecer: vuelve a los recortes originales de esta plantilla"
   },
   "preview": {
     "safeZones": "Zonas seguras (TikTok / Shorts / Reels)",
@@ -116,7 +120,12 @@
       "wheel": "Sensibilidad de la rueda (zoom)",
       "safeZones": "Mostrar zonas seguras en la vista previa",
       "clipLength": "Duración inicial del clip",
-      "seconds": "segundos"
+      "seconds": "segundos",
+      "memory": "Recortes guardados por plantilla",
+      "memoryHint": "Cada plantilla recuerda dónde marcaste la cámara y el gameplay, también al cerrar la app.",
+      "memoryCount": "Plantillas con recortes guardados: {count}",
+      "forgetAll": "Olvidar todos",
+      "forgetConfirm": "¿Olvidar los recortes guardados de todas las plantillas?"
     },
     "export": {
       "encoder": "Encoder",

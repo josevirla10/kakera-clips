@@ -20,6 +20,8 @@ pub fn run() {
             ffmpeg::ffmpeg_version,
             settings::load_settings,
             settings::save_settings,
+            settings::load_memory,
+            settings::save_memory,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

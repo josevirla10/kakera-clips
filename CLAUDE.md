@@ -13,7 +13,8 @@ App de escritorio para Windows (Tauri 2 + React/TS + FFmpeg) que convierte video
 - Esquinas redondeadas y bordes: el frontend genera PNGs (`renderAssetPng`) → `write_temp_file` → FFmpeg los usa con `alphamerge` / `overlay`. Evitar `geq` (lento).
 - Fondo blur: reducir ×8 (`BLUR_DOWNSCALE`), `boxblur`, reescalar; el canvas imita lo mismo.
 - Backend Rust (`src-tauri/src/ffmpeg.rs`): `probe_video`, `detect_encoders` (mini-encode real por encoder), `write_temp_file`, `render_clip` (eventos `render-progress` / `render-done`), `cancel_render`. FFmpeg se busca en `resources/binaries/` y si no en el PATH.
-- Estado global: zustand (`src/store.ts`). Recortes de origen por rol (`camera` / `gameplay`) son del proyecto, no de la plantilla.
+- Estado global: zustand (`src/store.ts`). Recortes de origen por rol (`camera` / `gameplay`).
+- **Memoria por plantilla** (`src/core/template/memory.ts` + `store.ts`): cada plantilla recuerda sus recortes y la última plantilla usada, en `memory.json` (comandos `load_memory`/`save_memory`, aparte de `settings.json`). Las plantillas sin memoria parten de los recortes actuales (`seedCrops`). Toda edición de recortes pasa por `setCrop`/`fitCrop`/`resetRole`, que la registran; nunca escribir `crops` directamente con `set`. Nunca se guarda antes de leer (`memoryLoaded`).
 
 - **Editor de recortes**: la matemática vive en `src/core/crop.ts` (puro, con tests): mover con imán, redimensionar con/sin proporción, zoom con rueda, dibujar, `fitAspect`. `SourceView.tsx` solo traduce eventos del ratón.
 - **i18n** (`src/i18n/`): un JSON por idioma en `locales/`, autodetectado con `import.meta.glob`. `es.json` es la referencia y define el tipo `TKey`. `useT()` para claves fijas, `useTDynamic()` para claves calculadas con texto alternativo. Un test exige que todos los idiomas tengan las mismas claves y variables `{x}`.

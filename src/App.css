@@ -89,6 +89,11 @@ button.danger { background: var(--danger); border-color: var(--danger); color: #
 .templates h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 .template-list { display: flex; flex-direction: column; gap: 8px; }
 .template {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  outline: none;
   display: flex;
   gap: 10px;
   align-items: center;
@@ -341,3 +346,14 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .theme-mock .btn { align-self: flex-end; width: 34px; height: 10px; border-radius: 3px; }
 .theme-mock.auto { grid-template-columns: 1fr 1fr; }
 .row.stacked { grid-template-columns: 1fr; gap: 12px; }
+
+/* Memoria de plantillas */
+.template:hover { background: var(--panel-2); }
+.template:focus-visible { border-color: var(--accent-2); }
+.template-text { min-width: 0; flex: 1; }
+.saved-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: middle; }
+.reset-tpl {
+  position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; font-size: 14px;
+  display: grid; place-items: center; opacity: 0; transition: opacity 0.12s;
+}
+.template:hover .reset-tpl, .template.active .reset-tpl, .reset-tpl:focus-visible { opacity: 1; }

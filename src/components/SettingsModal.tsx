@@ -176,6 +176,7 @@ function EditorTab() {
       <Row label={t("settings.editor.safeZones")}>
         <Switch checked={e.showSafeZones} onChange={(v) => update("editor", { showSafeZones: v })} />
       </Row>
+      <MemoryRow />
       <Row label={t("settings.editor.clipLength")}>
         <div className="inline">
           <input
@@ -186,6 +187,22 @@ function EditorTab() {
         </div>
       </Row>
     </>
+  );
+}
+
+function MemoryRow() {
+  const t = useT();
+  const { memory, resetAllTemplates } = useApp();
+  const count = Object.keys(memory.templates).length;
+  return (
+    <Row label={t("settings.editor.memory")} hint={t("settings.editor.memoryHint")}>
+      <div className="inline">
+        <span className="muted">{t("settings.editor.memoryCount", { count })}</span>
+        <button className="small" disabled={!count} onClick={() => confirm(t("settings.editor.forgetConfirm")) && resetAllTemplates()}>
+          {t("settings.editor.forgetAll")}
+        </button>
+      </div>
+    </Row>
   );
 }
 

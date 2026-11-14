@@ -30,7 +30,8 @@
     "upscaled": "Upscaled ×{factor}",
     "upscaledTip": "The crop is smaller than its slot in the 9:16 frame and will look pixelated. Enlarge the crop or shrink the slot.",
     "hiddenArea": "out of frame",
-    "shortcuts": "Wheel: ↑ enlarge ↓ shrink · Shift: free ratio · Arrows: move (Shift ×10) · Esc: deselect"
+    "shortcuts": "Wheel: ↑ enlarge ↓ shrink · Shift: free ratio · Arrows: move (Shift ×10) · Esc: deselect",
+    "resetTip": "Move this crop back to its original position"
   },
   "templates": {
     "title": "Templates",
@@ -53,7 +54,10 @@
     "half-half": {
       "name": "50 / 50",
       "description": "Exact split screen"
-    }
+    },
+    "customized": "Has saved crops",
+    "reset": "Reset template",
+    "resetTip": "Reset: go back to this template's original crops"
   },
   "preview": {
     "safeZones": "Safe zones (TikTok / Shorts / Reels)",
@@ -116,7 +120,12 @@
       "wheel": "Wheel sensitivity (zoom)",
       "safeZones": "Show safe zones in the preview",
       "clipLength": "Initial clip length",
-      "seconds": "seconds"
+      "seconds": "seconds",
+      "memory": "Saved crops per template",
+      "memoryHint": "Each template remembers where you placed the camera and gameplay, even after closing the app.",
+      "memoryCount": "Templates with saved crops: {count}",
+      "forgetAll": "Forget all",
+      "forgetConfirm": "Forget the saved crops of every template?"
     },
     "export": {
       "encoder": "Encoder",

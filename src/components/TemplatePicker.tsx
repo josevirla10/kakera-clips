@@ -1,3 +1,4 @@
+import { isCustomized } from "../core/template/memory";
 import type { Template } from "../core/template/types";
 import { useT, useTDynamic } from "../i18n";
 import { useApp } from "../store";
@@ -38,7 +39,7 @@ function Thumb({ t }: { t: Template }) {
 }
 
 export function TemplatePicker() {
-  const { templates, templateId, setTemplate } = useApp();
+  const { templates, templateId, setTemplate, memory, resetTemplate } = useApp();
   const t = useT();
   const td = useTDynamic();
   return (
@@ -46,13 +47,36 @@ export function TemplatePicker() {
       <h3>{t("templates.title")}</h3>
       <div className="template-list">
         {templates.map((tpl) => (
-          <button key={tpl.id} className={`template ${tpl.id === templateId ? "active" : ""}`} onClick={() => setTemplate(tpl.id)}>
+          <div
+            key={tpl.id}
+            role="button"
+            tabIndex={0}
+            className={`template ${tpl.id === templateId ? "active" : ""}`}
+            onClick={() => setTemplate(tpl.id)}
+            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setTemplate(tpl.id))}
+          >
             <Thumb t={tpl} />
-            <div>
-              <strong>{td(`templates.${tpl.id}.name`, tpl.name)}</strong>
+            <div className="template-text">
+              <strong>
+                {td(`templates.${tpl.id}.name`, tpl.name)}
+                {isCustomized(memory, tpl.id) && <span className="saved-dot" title={t("templates.customized")} />}
+              </strong>
               <small>{td(`templates.${tpl.id}.description`, tpl.description)}</small>
             </div>
-          </button>
+            {isCustomized(memory, tpl.id) && (
+              <button
+                className="reset-tpl"
+                title={t("templates.resetTip")}
+                aria-label={t("templates.reset")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  resetTemplate(tpl.id);
+                }}
+              >
+                ↺
+              </button>
+            )}
+          </div>
         ))}
       </div>
       <div className="legend">

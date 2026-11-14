@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { drawRect, moveRect, resizeRect, zoomRect, type CropCtx, type Guides, type Handle } from "../core/crop";
 import { coverSource, roleAspect, slotPx, sourcePx, upscaleFactor } from "../core/geometry";
 import type { NormRect, SourceRole } from "../core/template/types";
-import { DEFAULT_CROPS } from "../core/template/presets";
 import { useT } from "../i18n";
 import { useSettings } from "../settings";
 import { useApp, useTemplate } from "../store";
@@ -266,7 +265,7 @@ function DimMask({ rects }: { rects: NormRect[] }) {
 
 function CropToolbar({ roles, active }: { roles: SourceRole[]; active: SourceRole | null }) {
   const t = useT();
-  const { set, setCrop, fitCrop, crops, info } = useApp();
+  const { set, resetRole, fitCrop, crops, info } = useApp();
   const aspectLock = useSettings((s) => s.settings.editor.aspectLock);
   const update = useSettings((s) => s.update);
   const template = useTemplate();
@@ -300,7 +299,7 @@ function CropToolbar({ roles, active }: { roles: SourceRole[]; active: SourceRol
         {t("crop.lockAspect")}
       </label>
       <button className="small" onClick={() => fitCrop(target)} title={t("crop.fitTip")}>{t("crop.fit")}</button>
-      <button className="small" onClick={() => setCrop(target, DEFAULT_CROPS[target])}>{t("crop.reset")}</button>
+      <button className="small" onClick={() => resetRole(target)} title={t("crop.resetTip")}>{t("crop.reset")}</button>
       {up > 1.5 && (
         <span className="badge warn" title={t("crop.upscaledTip")}>
           ⚠ {t("crop.upscaled", { factor: up.toFixed(1) })}
