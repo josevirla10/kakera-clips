@@ -1,3 +1,4 @@
+import { isPreset } from "../core/template/library";
 import { isCustomized } from "../core/template/memory";
 import type { Template } from "../core/template/types";
 import { useT, useTDynamic } from "../i18n";
@@ -39,7 +40,8 @@ function Thumb({ t }: { t: Template }) {
 }
 
 export function TemplatePicker() {
-  const { templates, templateId, setTemplate, memory, resetTemplate } = useApp();
+  const { templates, templateId, setTemplate, memory, resetTemplate, library } = useApp();
+  const changed = (id: string) => isCustomized(memory, id) || !!library.overrides[id];
   const t = useT();
   const td = useTDynamic();
   return (
@@ -58,12 +60,12 @@ export function TemplatePicker() {
             <Thumb t={tpl} />
             <div className="template-text">
               <strong>
-                {td(`templates.${tpl.id}.name`, tpl.name)}
-                {isCustomized(memory, tpl.id) && <span className="saved-dot" title={t("templates.customized")} />}
+                {isPreset(tpl.id) ? td(`templates.${tpl.id}.name`, tpl.name) : tpl.name || "—"}
+                {changed(tpl.id) && <span className="saved-dot" title={t("templates.customized")} />}
               </strong>
-              <small>{td(`templates.${tpl.id}.description`, tpl.description)}</small>
+              <small>{isPreset(tpl.id) ? td(`templates.${tpl.id}.description`, tpl.description) : t("templates.mine")}</small>
             </div>
-            {isCustomized(memory, tpl.id) && (
+            {isPreset(tpl.id) && changed(tpl.id) && (
               <button
                 className="reset-tpl"
                 title={t("templates.resetTip")}

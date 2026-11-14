@@ -102,6 +102,8 @@ export function SourceView() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
       if (tag === "INPUT" || tag === "SELECT" || useSettings.getState().open) return;
+      // En modo diseño con un espacio seleccionado, las teclas son del editor de diseño
+      if (useApp.getState().editMode && useApp.getState().selectedSlot) return;
       if (e.key === "Escape") return set({ selectedRole: null });
       const step = (e.shiftKey ? 10 : 1) / info.width;
       const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];

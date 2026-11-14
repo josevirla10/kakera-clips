@@ -55,9 +55,10 @@
       "name": "50 / 50",
       "description": "Exact split screen"
     },
-    "customized": "Has saved crops",
+    "customized": "Has saved changes",
     "reset": "Reset template",
-    "resetTip": "Reset: go back to this template's original crops"
+    "resetTip": "Reset: go back to the original layout and crops",
+    "mine": "Your template"
   },
   "preview": {
     "safeZones": "Safe zones (TikTok / Shorts / Reels)",
@@ -157,5 +158,43 @@
       "encoders": "Available encoders: {list}",
       "configFile": "Settings are stored in the app data folder (settings.json)."
     }
+  },
+  "layout": {
+    "edit": "Edit layout",
+    "editTip": "Move and resize slots, change borders, background and more",
+    "done": "Done",
+    "undo": "Undo (Ctrl+Z)",
+    "redo": "Redo (Ctrl+Y)",
+    "template": "Template",
+    "presetNote": "Built-in template: your changes are saved and you can go back to the original with ↺.",
+    "namePlaceholder": "Template name",
+    "duplicate": "Duplicate",
+    "copyName": "{name} (copy)",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the template “{name}”?",
+    "background": "Background",
+    "bgColor": "Color",
+    "bgBlur": "Blur",
+    "color": "Color",
+    "blurSource": "Blur source",
+    "blurStrength": "Strength",
+    "blurDim": "Darken",
+    "slots": "Slots",
+    "slot": "Selected slot",
+    "selectHint": "Click a slot in the 9:16 frame to edit it. Drag to move and use the handles to resize (Shift keeps the ratio, Alt disables snapping).",
+    "role": "Shows",
+    "fit": "Fit",
+    "fitHint": "Fill crops the excess; Fit shows everything with black bars",
+    "cover": "Fill",
+    "contain": "Fit",
+    "radius": "Corners",
+    "circle": "Circle",
+    "border": "Border",
+    "order": "Layer",
+    "toFront": "Bring to front",
+    "forward": "Forward",
+    "backward": "Backward",
+    "toBack": "Send to back",
+    "deleteSlot": "Delete slot"
   }
 }

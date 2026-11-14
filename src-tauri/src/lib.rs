@@ -22,6 +22,8 @@ pub fn run() {
             settings::save_settings,
             settings::load_memory,
             settings::save_memory,
+            settings::load_templates,
+            settings::save_templates,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

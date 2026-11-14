@@ -1,6 +1,7 @@
 //! Archivos JSON persistentes en `%APPDATA%/com.kakera.clips/`:
 //! - `settings.json`: preferencias del usuario.
 //! - `memory.json`: estado recordado (recortes por plantilla, última plantilla).
+//! - `templates.json`: diseños editados de fábrica y plantillas propias.
 
 use tauri::{AppHandle, Manager};
 
@@ -42,4 +43,14 @@ pub fn load_memory(app: AppHandle) -> Option<serde_json::Value> {
 #[tauri::command]
 pub fn save_memory(app: AppHandle, value: serde_json::Value) -> Result<(), String> {
     save(&app, "memory.json", &value)
+}
+
+#[tauri::command]
+pub fn load_templates(app: AppHandle) -> Option<serde_json::Value> {
+    load(&app, "templates.json")
+}
+
+#[tauri::command]
+pub fn save_templates(app: AppHandle, value: serde_json::Value) -> Result<(), String> {
+    save(&app, "templates.json", &value)
 }

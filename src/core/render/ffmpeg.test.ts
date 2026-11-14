@@ -78,7 +78,20 @@ describe.skipIf(!hasFfmpeg)("render real con FFmpeg", () => {
   };
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  it.each(PRESETS.map((p) => [p.id, p]))("%s renderiza un 1080×1920 válido", (_, t) => {
+  // Plantilla editada por el usuario: modo "Encajar" con esquinas y borde, fondo desenfocado de la cámara
+  const custom: Template = {
+    id: "custom-test",
+    name: "Personalizada",
+    description: "",
+    canvas: { w: 1080, h: 1920 },
+    background: { type: "blur", role: "camera", strength: 40, dim: 0.2 },
+    slots: [
+      { id: "game", role: "gameplay", rect: { x: 0.05, y: 0.4, w: 0.9, h: 0.5 }, fit: "contain", style: { radius: 30, border: { width: 6, color: "#ff0000" } } },
+      { id: "cam-2", role: "camera", rect: { x: 0.2, y: 0.05, w: 0.6, h: 0.3 }, fit: "contain", style: { radius: 9999 } },
+    ],
+  };
+
+  it.each([...PRESETS.map((p) => [p.id, p] as const), ["custom (contain)", custom] as const])("%s renderiza un 1080×1920 válido", (_, t) => {
     const assets: Record<string, string> = {};
     for (const a of requiredAssets(t)) assets[a.key] = asset(a.key, a.w, a.h);
     const output = join(dir, `${t.id}.mp4`);

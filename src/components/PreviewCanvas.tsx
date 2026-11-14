@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { drawFrame, drawPlaceholderSlot, getPlaceholderPalette, setPlaceholderPalette } from "../core/preview/draw";
 import { useT, type TKey } from "../i18n";
 import { useSettings } from "../settings";
+import { LayoutEditor } from "./LayoutEditor";
 import { useApp, useTemplate } from "../store";
 
 /** Zonas que la interfaz de TikTok/Shorts/Reels suele tapar (aproximado). */
@@ -16,7 +17,7 @@ export function PreviewCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tr = useT();
   const template = useTemplate();
-  const { crops, info, videoEl } = useApp();
+  const { crops, info, videoEl, editMode } = useApp();
   const showSafeZones = useSettings((s) => s.settings.editor.showSafeZones);
   const update = useSettings((s) => s.update);
   const labels = { camera: tr("roles.camera"), gameplay: tr("roles.gameplay") };
@@ -72,6 +73,7 @@ export function PreviewCanvas() {
       <div className="stage">
       <div className="phone">
         <canvas ref={canvasRef} width={540} height={960} />
+        {editMode && <LayoutEditor />}
         {showSafeZones && (
           <div className="safe-zones">
             {SAFE_ZONES.map((z) => (

@@ -3,6 +3,16 @@ import { create } from "zustand";
 import { fitAspect } from "./core/crop";
 import { roleAspect } from "./core/geometry";
 import type { Encoder } from "./core/render/ffmpeg";
+import {
+  buildTemplates,
+  duplicateTemplate,
+  EMPTY_LIBRARY,
+  isPreset,
+  parseLibrary,
+  putTemplate,
+  removeTemplate,
+  type LibraryFile,
+} from "./core/template/library";
 import { parseMemory, seedCrops, type MemoryFile } from "./core/template/memory";
 import { DEFAULT_CROPS, PRESETS } from "./core/template/presets";
 import type { NormRect, SourceCrops, SourceRole, Template, VideoInfo } from "./core/template/types";
@@ -14,17 +24,23 @@ export type RenderStatus =
   | { state: "done"; output: string }
   | { state: "error"; message: string };
 
+const HISTORY_LIMIT = 100;
+
 interface AppState {
   videoPath: string | null;
   videoSrc: string | null;
   info: VideoInfo | null;
+  /** Lista visible (derivada de `library`): presets con cambios + propias. */
   templates: Template[];
+  /** Diseños editados y plantillas propias; se guarda en templates.json. */
+  library: LibraryFile;
   templateId: string;
   /** Recortes de la plantilla activa (copia de trabajo de memory.templates[templateId]). */
   crops: SourceCrops;
   /** Recortes recordados por plantilla; se guarda en memory.json. */
   memory: MemoryFile;
-  memoryLoaded: boolean;
+  /** No se guarda nada en disco hasta haber leído los archivos (evita pisarlos). */
+  persistLoaded: boolean;
   inPoint: number;
   outPoint: number;
   currentTime: number;
@@ -36,19 +52,36 @@ interface AppState {
   /** Recorte seleccionado en el editor (recibe flechas del teclado). */
   selectedRole: SourceRole | null;
 
+  /** Modo "Editar diseño" sobre el 9:16. */
+  editMode: boolean;
+  selectedSlot: string | null;
+  past: LibraryFile[];
+  future: LibraryFile[];
+  historyKey: string | null;
+
   loadVideo: (path: string, src: string, info: VideoInfo) => void;
   setTemplate: (id: string) => void;
   fitCrop: (role: SourceRole) => void;
   setCrop: (role: SourceRole, rect: NormRect) => void;
   /** Vuelve a los recortes de fábrica de un rol en la plantilla activa. */
   resetRole: (role: SourceRole) => void;
-  /** Olvida los recortes guardados de una plantilla. */
+  /** Vuelve una plantilla a fábrica: olvida sus recortes y, si es de fábrica, su diseño editado. */
   resetTemplate: (id: string) => void;
   /** Olvida los recortes guardados de todas las plantillas. */
   resetAllTemplates: () => void;
-  loadMemory: () => Promise<void>;
+  loadPersisted: () => Promise<void>;
   setInOut: (inPoint: number, outPoint: number) => void;
   set: (patch: Partial<AppState>) => void;
+
+  /**
+   * Guarda una versión editada de una plantilla. Cambios seguidos con la misma `historyKey`
+   * (un arrastre, un deslizador) cuentan como un solo paso de deshacer.
+   */
+  updateTemplate: (t: Template, historyKey: string) => void;
+  undo: () => void;
+  redo: () => void;
+  duplicateTemplate: (id: string, name: string) => void;
+  deleteTemplate: (id: string) => void;
 }
 
 const locks = () => getSettings().editor.aspectLock;
@@ -59,15 +92,30 @@ function remember(s: AppState, crops: SourceCrops): Partial<AppState> {
   return { crops, memory: { ...s.memory, templates: { ...s.memory.templates, [s.templateId]: { crops } } } };
 }
 
+/** Cambia la biblioteca recalculando la lista visible y manteniendo válidos plantilla y slot. */
+function withLibrary(s: AppState, library: LibraryFile): Partial<AppState> {
+  const templates = buildTemplates(library);
+  const patch: Partial<AppState> = { library, templates };
+  const active = templates.find((t) => t.id === s.templateId);
+  if (!active) {
+    patch.templateId = templates[0].id;
+    patch.selectedSlot = null;
+  } else if (s.selectedSlot && !active.slots.some((sl) => sl.id === s.selectedSlot)) {
+    patch.selectedSlot = null;
+  }
+  return patch;
+}
+
 export const useApp = create<AppState>((set, get) => ({
   videoPath: null,
   videoSrc: null,
   info: null,
   templates: PRESETS,
+  library: EMPTY_LIBRARY,
   templateId: PRESETS[0].id,
   crops: DEFAULT_CROPS,
   memory: { templates: {} },
-  memoryLoaded: false,
+  persistLoaded: false,
   inPoint: 0,
   outPoint: 0,
   currentTime: 0,
@@ -76,6 +124,11 @@ export const useApp = create<AppState>((set, get) => ({
   render: { state: "idle" },
   videoEl: null,
   selectedRole: null,
+  editMode: false,
+  selectedSlot: null,
+  past: [],
+  future: [],
+  historyKey: null,
 
   loadVideo: (path, src, info) =>
     set((s) => {
@@ -97,7 +150,7 @@ export const useApp = create<AppState>((set, get) => ({
       // Cada plantilla recuerda sus recortes; si nunca se editó, parte de los actuales.
       const saved = s.memory.templates[templateId]?.crops;
       const crops = saved ?? seedCrops(s.crops, findTemplate(s, templateId), locks(), s.info ?? undefined);
-      return { templateId, crops, memory: { ...s.memory, lastTemplateId: templateId } };
+      return { templateId, crops, selectedSlot: null, memory: { ...s.memory, lastTemplateId: templateId } };
     }),
   fitCrop: (role) =>
     set((s) => {
@@ -113,10 +166,16 @@ export const useApp = create<AppState>((set, get) => ({
     }),
   resetTemplate: (id) =>
     set((s) => {
-      const templates = { ...s.memory.templates };
-      delete templates[id];
-      const patch: Partial<AppState> = { memory: { ...s.memory, templates } };
-      if (id === s.templateId) patch.crops = seedCrops(DEFAULT_CROPS, findTemplate(s, id), locks(), s.info ?? undefined);
+      const memTemplates = { ...s.memory.templates };
+      delete memTemplates[id];
+      let patch: Partial<AppState> = { memory: { ...s.memory, templates: memTemplates } };
+      if (isPreset(id) && s.library.overrides[id]) {
+        patch = { ...patch, ...withLibrary(s, removeTemplate(s.library, id)), past: [...s.past, s.library].slice(-HISTORY_LIMIT), future: [], historyKey: null };
+      }
+      if (id === s.templateId) {
+        const t = (patch.templates ?? s.templates).find((x) => x.id === id) ?? findTemplate(s, id);
+        patch.crops = seedCrops(DEFAULT_CROPS, t, locks(), s.info ?? undefined);
+      }
       return patch;
     }),
   resetAllTemplates: () =>
@@ -124,15 +183,73 @@ export const useApp = create<AppState>((set, get) => ({
       memory: { ...s.memory, templates: {} },
       crops: seedCrops(DEFAULT_CROPS, findTemplate(s, s.templateId), locks(), s.info ?? undefined),
     })),
-  loadMemory: async () => {
-    const memory = parseMemory(await invoke("load_memory").catch(() => null));
-    const s = get();
-    const templateId = s.templates.some((t) => t.id === memory.lastTemplateId) ? memory.lastTemplateId! : s.templateId;
+  loadPersisted: async () => {
+    const [rawMem, rawLib] = await Promise.all([
+      invoke("load_memory").catch(() => null),
+      invoke("load_templates").catch(() => null),
+    ]);
+    const memory = parseMemory(rawMem);
+    const library = parseLibrary(rawLib);
+    const templates = buildTemplates(library);
+    const templateId = templates.some((t) => t.id === memory.lastTemplateId) ? memory.lastTemplateId! : templates[0].id;
     const crops = memory.templates[templateId]?.crops ?? DEFAULT_CROPS;
-    set({ memory, templateId, crops, memoryLoaded: true });
+    set({ memory, library, templates, templateId, crops, persistLoaded: true });
   },
   setInOut: (inPoint, outPoint) => set({ inPoint, outPoint }),
   set: (patch) => set(patch),
+
+  updateTemplate: (t, historyKey) =>
+    set((s) => {
+      const sameStep = historyKey === s.historyKey;
+      return {
+        ...withLibrary(s, putTemplate(s.library, t)),
+        past: sameStep ? s.past : [...s.past, s.library].slice(-HISTORY_LIMIT),
+        future: [],
+        historyKey,
+      };
+    }),
+  undo: () =>
+    set((s) => {
+      const prev = s.past[s.past.length - 1];
+      if (!prev) return {};
+      return { ...withLibrary(s, prev), past: s.past.slice(0, -1), future: [s.library, ...s.future], historyKey: null };
+    }),
+  redo: () =>
+    set((s) => {
+      const next = s.future[0];
+      if (!next) return {};
+      return { ...withLibrary(s, next), past: [...s.past, s.library], future: s.future.slice(1), historyKey: null };
+    }),
+  duplicateTemplate: (id, name) =>
+    set((s) => {
+      const source = findTemplate(s, id);
+      const { lib, id: newId } = duplicateTemplate(s.library, source, name);
+      // La copia hereda los recortes de la original
+      const crops = s.memory.templates[id]?.crops ?? s.crops;
+      return {
+        ...withLibrary(s, lib),
+        templateId: newId,
+        crops,
+        selectedSlot: null,
+        memory: { ...s.memory, lastTemplateId: newId, templates: { ...s.memory.templates, [newId]: { crops } } },
+        past: [...s.past, s.library].slice(-HISTORY_LIMIT),
+        future: [],
+        historyKey: null,
+      };
+    }),
+  deleteTemplate: (id) => {
+    if (isPreset(id)) return;
+    const s = get();
+    const idx = s.templates.findIndex((t) => t.id === id);
+    const patch = withLibrary(s, removeTemplate(s.library, id));
+    const memTemplates = { ...s.memory.templates };
+    delete memTemplates[id];
+    set({ ...patch, memory: { ...s.memory, templates: memTemplates }, past: [...s.past, s.library].slice(-HISTORY_LIMIT), future: [], historyKey: null });
+    if (id === s.templateId) {
+      const list = get().templates;
+      get().setTemplate(list[Math.max(0, Math.min(idx - 1, list.length - 1))].id);
+    }
+  },
 }));
 
 export const useTemplate = () =>
@@ -144,12 +261,16 @@ export const fmtTime = (t: number) => {
   return `${String(m).padStart(2, "0")}:${s.toFixed(1).padStart(4, "0")}`;
 };
 
-// Guardar memory.json cuando cambia la memoria (con retardo, y nunca antes de haberla leído).
-let memoryTimer: ReturnType<typeof setTimeout> | undefined;
-useApp.subscribe((s, prev) => {
-  if (!s.memoryLoaded || s.memory === prev.memory) return;
-  clearTimeout(memoryTimer);
-  memoryTimer = setTimeout(() => {
-    invoke("save_memory", { value: useApp.getState().memory }).catch((e) => console.error("save_memory", e));
-  }, 400);
-});
+/** Guarda en disco con retardo cuando cambia `pick(state)` (y nunca antes de haber leído). */
+function persistOnChange<T>(pick: (s: AppState) => T, command: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  useApp.subscribe((s, prev) => {
+    if (!s.persistLoaded || pick(s) === pick(prev)) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      invoke(command, { value: pick(useApp.getState()) }).catch((e) => console.error(command, e));
+    }, 400);
+  });
+}
+persistOnChange((s) => s.memory, "save_memory");
+persistOnChange((s) => s.library, "save_templates");

@@ -55,9 +55,10 @@
       "name": "50 / 50",
       "description": "Pantalla dividida exacta"
     },
-    "customized": "Tiene recortes guardados",
+    "customized": "Tiene cambios guardados",
     "reset": "Restablecer plantilla",
-    "resetTip": "Restablecer: vuelve a los recortes originales de esta plantilla"
+    "resetTip": "Restablecer: vuelve al diseño y los recortes originales",
+    "mine": "Plantilla propia"
   },
   "preview": {
     "safeZones": "Zonas seguras (TikTok / Shorts / Reels)",
@@ -157,5 +158,43 @@
       "encoders": "Encoders disponibles: {list}",
       "configFile": "La configuración se guarda en la carpeta de datos de la app (settings.json)."
     }
+  },
+  "layout": {
+    "edit": "Editar diseño",
+    "editTip": "Mover y redimensionar los espacios, cambiar bordes, fondo y más",
+    "done": "Listo",
+    "undo": "Deshacer (Ctrl+Z)",
+    "redo": "Rehacer (Ctrl+Y)",
+    "template": "Plantilla",
+    "presetNote": "Plantilla de fábrica: tus cambios se guardan y puedes volver al original con ↺.",
+    "namePlaceholder": "Nombre de la plantilla",
+    "duplicate": "Duplicar",
+    "copyName": "{name} (copia)",
+    "delete": "Eliminar",
+    "deleteConfirm": "¿Eliminar la plantilla «{name}»?",
+    "background": "Fondo",
+    "bgColor": "Color",
+    "bgBlur": "Desenfoque",
+    "color": "Color",
+    "blurSource": "Desenfocar",
+    "blurStrength": "Intensidad",
+    "blurDim": "Oscurecer",
+    "slots": "Espacios",
+    "slot": "Espacio seleccionado",
+    "selectHint": "Haz clic en un espacio del 9:16 para editarlo. Arrastra para mover y usa los tiradores para redimensionar (Shift mantiene la proporción, Alt desactiva el imán).",
+    "role": "Muestra",
+    "fit": "Ajuste",
+    "fitHint": "Llenar recorta lo que sobra; Encajar muestra todo con bandas negras",
+    "cover": "Llenar",
+    "contain": "Encajar",
+    "radius": "Esquinas",
+    "circle": "Círculo",
+    "border": "Borde",
+    "order": "Capa",
+    "toFront": "Al frente",
+    "forward": "Adelante",
+    "backward": "Atrás",
+    "toBack": "Al fondo",
+    "deleteSlot": "Eliminar espacio"
   }
 }

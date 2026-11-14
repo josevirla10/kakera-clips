@@ -4,6 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import "./App.css";
 import { ExportPanel, refreshEncoders } from "./components/ExportPanel";
+import { Inspector } from "./components/Inspector";
 import { SettingsModal } from "./components/SettingsModal";
 import { PreviewCanvas } from "./components/PreviewCanvas";
 import { SourceView } from "./components/SourceView";
@@ -17,7 +18,7 @@ import { useApp } from "./store";
 const VIDEO_EXT = ["mp4", "mov", "mkv", "webm", "m4v"];
 
 export default function App() {
-  const { loadVideo, info, videoPath } = useApp();
+  const { loadVideo, info, videoPath, editMode, set } = useApp();
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const t = useT();
@@ -47,7 +48,7 @@ export default function App() {
   // Primero la configuración (incluye la carpeta de FFmpeg), luego detectar encoders.
   useEffect(() => {
     useSettings.getState().load().then(() => {
-      useApp.getState().loadMemory();
+      useApp.getState().loadPersisted();
       refreshEncoders();
     });
   }, []);
@@ -87,14 +88,24 @@ export default function App() {
 
       <TemplatePicker />
 
-      <main className="workspace">
+      <main className={`workspace ${editMode ? "editing" : ""}`}>
         <section className="pane">
           <div className="pane-title">{t("panes.original")} <small>{t("panes.originalHint")}</small></div>
           <SourceView />
         </section>
         <section className="pane result">
-          <div className="pane-title">{t("panes.result")}</div>
-          <PreviewCanvas />
+          <div className="pane-title with-action">
+            {t("panes.result")}
+            {!editMode && (
+              <button className="small" onClick={() => set({ editMode: true })} title={t("layout.editTip")}>
+                ✎ {t("layout.edit")}
+              </button>
+            )}
+          </div>
+          <div className="result-body">
+            <PreviewCanvas />
+            {editMode && <Inspector />}
+          </div>
         </section>
       </main>
 
