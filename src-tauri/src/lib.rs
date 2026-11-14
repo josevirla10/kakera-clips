@@ -1,0 +1,26 @@
+mod ffmpeg;
+mod settings;
+
+use std::sync::Mutex;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(ffmpeg::RenderState(Mutex::new(None)))
+        .manage(ffmpeg::FfmpegDir(Mutex::new(None)))
+        .invoke_handler(tauri::generate_handler![
+            ffmpeg::probe_video,
+            ffmpeg::detect_encoders,
+            ffmpeg::write_temp_file,
+            ffmpeg::render_clip,
+            ffmpeg::cancel_render,
+            ffmpeg::set_ffmpeg_dir,
+            ffmpeg::ffmpeg_version,
+            settings::load_settings,
+            settings::save_settings,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

@@ -1,0 +1,179 @@
+/**
+ * Traductor Template → argumentos de FFmpeg (filter_complex).
+ * Usa exactamente la misma geometría que la vista previa (core/geometry).
+ */
+import {
+  BLUR_DOWNSCALE,
+  blurRadiusSmall,
+  effectiveRadius,
+  slotPx,
+  sourcePx,
+} from "../geometry";
+import type { SourceCrops, Template, VideoInfo } from "../template/types";
+
+/** Imagen auxiliar que el frontend genera (máscara de esquinas o borde) para un slot. */
+export interface AssetSpec {
+  key: string;
+  kind: "mask" | "border";
+  w: number;
+  h: number;
+  radius: number;
+  borderWidth?: number;
+  color?: string;
+}
+
+export function requiredAssets(t: Template): AssetSpec[] {
+  const out: AssetSpec[] = [];
+  for (const slot of t.slots) {
+    const px = slotPx(t, slot);
+    const radius = effectiveRadius(slot.style.radius, px.w, px.h);
+    if (radius > 0) out.push({ key: `${slot.id}-mask`, kind: "mask", w: px.w, h: px.h, radius });
+    const b = slot.style.border;
+    if (b && b.width > 0)
+      out.push({
+        key: `${slot.id}-border`,
+        kind: "border",
+        w: px.w,
+        h: px.h,
+        radius,
+        borderWidth: b.width,
+        color: b.color,
+      });
+  }
+  return out;
+}
+
+export type Encoder = "h264_nvenc" | "h264_amf" | "h264_qsv" | "libx264";
+
+export interface RenderJob {
+  template: Template;
+  crops: SourceCrops;
+  video: VideoInfo;
+  input: string;
+  output: string;
+  start: number;
+  end: number;
+  fps: number;
+  encoder: Encoder;
+  quality?: Quality;
+  /** kbps */
+  audioBitrate?: number;
+  /** Rutas de los PNG auxiliares, por `AssetSpec.key`. */
+  assets: Record<string, string>;
+}
+
+const hex = (c: string) => "0x" + c.replace("#", "").slice(0, 6);
+const t3 = (n: number) => n.toFixed(3);
+
+export type Quality = "high" | "balanced" | "small";
+
+/** Parámetro de calidad por encoder: menor = mejor calidad / archivo más grande. */
+const QUALITY_LEVEL: Record<Quality, number> = { high: 18, balanced: 21, small: 25 };
+
+export function encoderArgs(enc: Encoder, quality: Quality = "balanced"): string[] {
+  const q = QUALITY_LEVEL[quality];
+  switch (enc) {
+    case "h264_nvenc":
+      return ["-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", String(q + 1), "-b:v", "0"];
+    case "h264_amf":
+      return ["-c:v", "h264_amf", "-quality", "quality", "-rc", "cqp", "-qp_i", String(q), "-qp_p", String(q + 2)];
+    case "h264_qsv":
+      return ["-c:v", "h264_qsv", "-global_quality", String(q + 1)];
+    default:
+      return ["-c:v", "libx264", "-preset", "medium", "-crf", String(q)];
+  }
+}
+
+export function buildFilterGraph(
+  t: Template,
+  crops: SourceCrops,
+  video: VideoInfo,
+  fps: number,
+  assetInput: (key: string) => number | undefined,
+): string {
+  const W = t.canvas.w;
+  const H = t.canvas.h;
+  const f: string[] = [];
+  const bg = t.background;
+  const branches = t.slots.map((_, i) => `[s${i}]`);
+  if (bg.type === "blur") branches.push("[sbg]");
+  f.push(`[0:v]setpts=PTS-STARTPTS,split=${branches.length}${branches.join("")}`);
+
+  if (bg.type === "blur") {
+    const src = sourcePx(crops[bg.role], video.width, video.height);
+    const sw = Math.round(W / BLUR_DOWNSCALE);
+    const sh = Math.round(H / BLUR_DOWNSCALE);
+    const r = Math.min(blurRadiusSmall(bg.strength), Math.floor(Math.min(sw, sh) / 2) - 1);
+    f.push(
+      `[sbg]crop=${src.w}:${src.h}:${src.x}:${src.y},` +
+        `scale=${sw}:${sh}:force_original_aspect_ratio=increase,crop=${sw}:${sh},` +
+        `boxblur=${r}:2,scale=${W}:${H},setsar=1,` +
+        `drawbox=c=black@${t3(bg.dim)}:t=fill,format=yuv420p[bg]`,
+    );
+  } else {
+    f.push(`color=c=${hex(bg.color)}:s=${W}x${H}:r=${fps},format=yuv420p[bg]`);
+  }
+
+  let last = "[bg]";
+  t.slots.forEach((slot, i) => {
+    const px = slotPx(t, slot);
+    const src = sourcePx(crops[slot.role], video.width, video.height);
+    let chain = `[s${i}]crop=${src.w}:${src.h}:${src.x}:${src.y},`;
+    if (slot.fit === "cover") {
+      chain += `scale=${px.w}:${px.h}:force_original_aspect_ratio=increase,crop=${px.w}:${px.h}`;
+    } else {
+      chain +=
+        `scale=${px.w}:${px.h}:force_original_aspect_ratio=decrease:force_divisible_by=2,` +
+        `pad=${px.w}:${px.h}:(ow-iw)/2:(oh-ih)/2:color=black`;
+    }
+    chain += `,setsar=1,format=yuva420p`;
+
+    const maskIdx = assetInput(`${slot.id}-mask`);
+    if (maskIdx !== undefined) {
+      f.push(`${chain}[v${i}]`);
+      f.push(`[${maskIdx}:v]format=gray,scale=${px.w}:${px.h}[m${i}]`);
+      f.push(`[v${i}][m${i}]alphamerge[va${i}]`);
+    } else {
+      f.push(`${chain}[va${i}]`);
+    }
+    f.push(`${last}[va${i}]overlay=${px.x}:${px.y}:format=auto[c${i}]`);
+    last = `[c${i}]`;
+
+    const borderIdx = assetInput(`${slot.id}-border`);
+    if (borderIdx !== undefined) {
+      f.push(`[${borderIdx}:v]format=rgba[b${i}]`);
+      f.push(`${last}[b${i}]overlay=${px.x}:${px.y}:format=auto[cb${i}]`);
+      last = `[cb${i}]`;
+    }
+  });
+
+  f.push(`${last}fps=${fps},format=yuv420p[vout]`);
+  return f.join(";\n");
+}
+
+export function buildRenderArgs(job: RenderJob): string[] {
+  const duration = Math.max(0.1, job.end - job.start);
+  const args = ["-ss", t3(job.start), "-t", t3(duration), "-i", job.input];
+
+  const specs = requiredAssets(job.template);
+  const indexOf: Record<string, number> = {};
+  specs.forEach((s, i) => {
+    const path = job.assets[s.key];
+    if (!path) throw new Error(`Falta el asset ${s.key}`);
+    indexOf[s.key] = i + 1;
+    args.push("-loop", "1", "-framerate", String(job.fps), "-i", path);
+  });
+
+  const graph = buildFilterGraph(job.template, job.crops, job.video, job.fps, (k) => indexOf[k]);
+  args.push("-filter_complex", graph, "-map", "[vout]");
+  if (job.video.hasAudio) args.push("-map", "0:a:0?", "-c:a", "aac", "-b:a", `${job.audioBitrate ?? 192}k`);
+  args.push(
+    ...encoderArgs(job.encoder, job.quality),
+    "-pix_fmt", "yuv420p",
+    "-r", String(job.fps),
+    "-t", t3(duration),
+    "-movflags", "+faststart",
+    job.output,
+  );
+  return args;
+}

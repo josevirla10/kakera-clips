@@ -1,0 +1,103 @@
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { open } from "@tauri-apps/plugin-dialog";
+import { useEffect, useState } from "react";
+import "./App.css";
+import { ExportPanel, refreshEncoders } from "./components/ExportPanel";
+import { SettingsModal } from "./components/SettingsModal";
+import { PreviewCanvas } from "./components/PreviewCanvas";
+import { SourceView } from "./components/SourceView";
+import { TemplatePicker } from "./components/TemplatePicker";
+import { Timeline } from "./components/Timeline";
+import type { VideoInfo } from "./core/template/types";
+import { useT, useTDynamic } from "./i18n";
+import { useSettings } from "./settings";
+import { useApp } from "./store";
+
+const VIDEO_EXT = ["mp4", "mov", "mkv", "webm", "m4v"];
+
+export default function App() {
+  const { loadVideo, info, videoPath } = useApp();
+  const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const t = useT();
+  const td = useTDynamic();
+  const openSettings = useSettings((s) => s.setOpen);
+  /** Errores del backend llegan como "codigo" o "codigo:detalle". */
+  const errorText = (raw: string) => {
+    const [code, ...rest] = raw.split(":");
+    return td(`errors.${code}`, raw, { detail: rest.join(":").trim() });
+  };
+
+  const load = async (path: string) => {
+    try {
+      setError(null);
+      const meta = await invoke<VideoInfo>("probe_video", { path });
+      loadVideo(path, convertFileSrc(path), meta);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
+  const pick = async () => {
+    const path = await open({ multiple: false, filters: [{ name: "Video", extensions: VIDEO_EXT }] });
+    if (typeof path === "string") load(path);
+  };
+
+  // Primero la configuración (incluye la carpeta de FFmpeg), luego detectar encoders.
+  useEffect(() => {
+    useSettings.getState().load().then(refreshEncoders);
+  }, []);
+
+  useEffect(() => {
+    const un = getCurrentWebview().onDragDropEvent((e) => {
+      if (e.payload.type === "over" || e.payload.type === "enter") setDragging(true);
+      else if (e.payload.type === "leave") setDragging(false);
+      else if (e.payload.type === "drop") {
+        setDragging(false);
+        const file = e.payload.paths.find((p) => VIDEO_EXT.includes(p.split(".").pop()!.toLowerCase()));
+        if (file) load(file);
+      }
+    });
+    return () => void un.then((f) => f());
+  }, []);
+
+  return (
+    <div className={`app ${dragging ? "dragging" : ""}`}>
+      <header className="topbar">
+        <div className="brand">
+          <span className="logo">◆</span> Kakera <b>Clips</b>
+        </div>
+        <button onClick={pick}>{t("app.openVideo")}</button>
+        {info && videoPath && (
+          <span className="file-meta" title={videoPath}>
+            {videoPath.replace(/^.*[\\/]/, "")} · {info.width}×{info.height} · {Math.round(info.fps)} fps · {info.codec}
+          </span>
+        )}
+        {error && <span className="status err" title={errorText(error)}>{errorText(error)}</span>}
+        <div className="spacer" />
+        <ExportPanel />
+        <button className="icon-btn" onClick={() => openSettings(true)} title={t("settings.open")} aria-label={t("settings.title")}>
+          ⚙
+        </button>
+      </header>
+
+      <TemplatePicker />
+
+      <main className="workspace">
+        <section className="pane">
+          <div className="pane-title">{t("panes.original")} <small>{t("panes.originalHint")}</small></div>
+          <SourceView />
+        </section>
+        <section className="pane result">
+          <div className="pane-title">{t("panes.result")}</div>
+          <PreviewCanvas />
+        </section>
+      </main>
+
+      <Timeline />
+      {dragging && <div className="drop-hint">{t("app.dropHint")}</div>}
+      <SettingsModal />
+    </div>
+  );
+}

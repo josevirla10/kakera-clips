@@ -1,0 +1,224 @@
+//! Integración con FFmpeg / FFprobe: metadatos, detección de encoders y render con progreso.
+//! Los errores se devuelven como códigos (`codigo` o `codigo:detalle`) que el frontend traduce.
+
+use serde::Serialize;
+use std::io::{BufRead, BufReader, Read};
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, Manager, State};
+
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
+pub struct RenderState(pub Mutex<Option<Child>>);
+
+/// Carpeta de FFmpeg elegida por el usuario en Configuración (None = automático).
+pub struct FfmpegDir(pub Mutex<Option<PathBuf>>);
+
+/// Orden de búsqueda: carpeta configurada → `binaries/` junto al ejecutable → PATH.
+fn bin(app: &AppHandle, name: &str) -> PathBuf {
+    let exe_name = if cfg!(windows) { format!("{name}.exe") } else { name.to_string() };
+    if let Some(dir) = app.state::<FfmpegDir>().0.lock().unwrap().as_ref() {
+        let candidate = dir.join(&exe_name);
+        if candidate.exists() {
+            return candidate;
+        }
+    }
+    if let Ok(dir) = app.path().resource_dir() {
+        let candidate = dir.join("binaries").join(&exe_name);
+        if candidate.exists() {
+            return candidate;
+        }
+    }
+    PathBuf::from(exe_name)
+}
+
+fn command(path: PathBuf) -> Command {
+    #[allow(unused_mut)]
+    let mut cmd = Command::new(path);
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    cmd
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VideoInfo {
+    width: u32,
+    height: u32,
+    duration: f64,
+    fps: f64,
+    has_audio: bool,
+    codec: String,
+}
+
+fn parse_rate(s: &str) -> f64 {
+    match s.split_once('/') {
+        Some((n, d)) => {
+            let (n, d): (f64, f64) = (n.parse().unwrap_or(0.0), d.parse().unwrap_or(1.0));
+            if d == 0.0 { 0.0 } else { n / d }
+        }
+        None => s.parse().unwrap_or(0.0),
+    }
+}
+
+#[tauri::command]
+pub fn probe_video(app: AppHandle, path: String) -> Result<VideoInfo, String> {
+    let out = command(bin(&app, "ffprobe"))
+        .args(["-v", "error", "-print_format", "json", "-show_streams", "-show_format"])
+        .arg(&path)
+        .output()
+        .map_err(|_| "ffprobe_missing".to_string())?;
+    if !out.status.success() {
+        return Err(format!("probe_failed:{}", String::from_utf8_lossy(&out.stderr).trim()));
+    }
+    let json: serde_json::Value =
+        serde_json::from_slice(&out.stdout).map_err(|e| format!("probe_failed:{e}"))?;
+    let streams = json["streams"].as_array().cloned().unwrap_or_default();
+    let video = streams
+        .iter()
+        .find(|s| s["codec_type"] == "video")
+        .ok_or("no_video_stream")?;
+    let duration = json["format"]["duration"]
+        .as_str()
+        .and_then(|d| d.parse().ok())
+        .unwrap_or(0.0);
+    Ok(VideoInfo {
+        width: video["width"].as_u64().unwrap_or(0) as u32,
+        height: video["height"].as_u64().unwrap_or(0) as u32,
+        duration,
+        fps: parse_rate(video["avg_frame_rate"].as_str().unwrap_or("0/1")),
+        has_audio: streams.iter().any(|s| s["codec_type"] == "audio"),
+        codec: video["codec_name"].as_str().unwrap_or("").to_string(),
+    })
+}
+
+/// Prueba cada encoder H.264 con un mini-encode: que esté compilado no implica que haya GPU.
+#[tauri::command]
+pub async fn detect_encoders(app: AppHandle) -> Vec<String> {
+    let candidates = ["h264_nvenc", "h264_amf", "h264_qsv", "libx264"];
+    let mut ok = Vec::new();
+    for enc in candidates {
+        let status = command(bin(&app, "ffmpeg"))
+            .args(["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i",
+                   "color=c=black:s=256x256:d=0.1", "-c:v", enc, "-f", "null", "-"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+        if matches!(status, Ok(s) if s.success()) {
+            ok.push(enc.to_string());
+        }
+    }
+    ok
+}
+
+/// Guarda un archivo temporal (máscaras / bordes PNG generados en el frontend).
+#[tauri::command]
+pub fn write_temp_file(name: String, bytes: Vec<u8>) -> Result<String, String> {
+    let dir = std::env::temp_dir().join("kakera-clips");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let safe: String = name
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' { c } else { '_' })
+        .collect();
+    let path = dir.join(safe);
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    Ok(path.to_string_lossy().to_string())
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Progress {
+    progress: f64,
+    speed: String,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Done {
+    ok: bool,
+    error: Option<String>,
+}
+
+/// Ejecuta ffmpeg con los argumentos construidos en el frontend y emite eventos de progreso.
+#[tauri::command]
+pub fn render_clip(
+    app: AppHandle,
+    state: State<'_, RenderState>,
+    args: Vec<String>,
+    duration: f64,
+) -> Result<(), String> {
+    let mut guard = state.0.lock().unwrap();
+    if guard.is_some() {
+        return Err("render_busy".into());
+    }
+    let mut child = command(bin(&app, "ffmpeg"))
+        .args(["-hide_banner", "-y", "-nostats", "-progress", "pipe:1"])
+        .args(&args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|_| "ffmpeg_missing".to_string())?;
+
+    let stdout = child.stdout.take().unwrap();
+    let mut stderr = child.stderr.take().unwrap();
+    *guard = Some(child);
+    drop(guard);
+
+    // stderr en su propio hilo para que no se llene el buffer y bloquee ffmpeg.
+    let err_handle = std::thread::spawn(move || {
+        let mut s = String::new();
+        let _ = stderr.read_to_string(&mut s);
+        s
+    });
+
+    std::thread::spawn(move || {
+        let mut speed = String::new();
+        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            if let Some(v) = line.strip_prefix("speed=") {
+                speed = v.trim().to_string();
+            } else if let Some(v) = line.strip_prefix("out_time_us=") {
+                if let Ok(us) = v.trim().parse::<f64>() {
+                    let p = if duration > 0.0 { (us / 1e6 / duration).clamp(0.0, 1.0) } else { 0.0 };
+                    let _ = app.emit("render-progress", Progress { progress: p, speed: speed.clone() });
+                }
+            }
+        }
+        let stderr_text = err_handle.join().unwrap_or_default();
+        let state = app.state::<RenderState>();
+        let child = state.0.lock().unwrap().take();
+        let ok = child
+            .map(|mut c| c.wait().map(|s| s.success()).unwrap_or(false))
+            .unwrap_or(false);
+        let error = (!ok).then(|| {
+            let tail: Vec<&str> = stderr_text.lines().rev().take(12).collect();
+            tail.into_iter().rev().collect::<Vec<_>>().join("\n")
+        });
+        let _ = app.emit("render-done", Done { ok, error });
+    });
+    Ok(())
+}
+
+#[tauri::command]
+pub fn cancel_render(state: State<'_, RenderState>) {
+    if let Some(child) = state.0.lock().unwrap().as_mut() {
+        let _ = child.kill();
+    }
+}
+
+#[tauri::command]
+pub fn set_ffmpeg_dir(state: State<'_, FfmpegDir>, dir: Option<String>) {
+    *state.0.lock().unwrap() = dir.filter(|d| !d.trim().is_empty()).map(PathBuf::from);
+}
+
+/// Devuelve la primera línea de `ffmpeg -version` para el botón "Probar" de Configuración.
+#[tauri::command]
+pub fn ffmpeg_version(app: AppHandle) -> Result<String, String> {
+    let out = command(bin(&app, "ffmpeg"))
+        .arg("-version")
+        .output()
+        .map_err(|_| "ffmpeg_missing".to_string())?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    Ok(text.lines().next().unwrap_or("").to_string())
+}

@@ -1,0 +1,64 @@
+import type { Template } from "../core/template/types";
+import { useT, useTDynamic } from "../i18n";
+import { useApp } from "../store";
+
+function Thumb({ t }: { t: Template }) {
+  const W = 90;
+  const H = 160;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="thumb" aria-hidden>
+      <rect width={W} height={H} rx={6} fill={t.background.type === "color" ? t.background.color : "url(#blurfill)"} />
+      <defs>
+        <linearGradient id="blurfill" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#1d3b3a" />
+          <stop offset="1" stopColor="#2b1d45" />
+        </linearGradient>
+      </defs>
+      {t.slots.map((s) => {
+        const w = s.rect.w * W;
+        const h = s.rect.h * H;
+        const r = Math.min((s.style.radius / t.canvas.w) * W, Math.min(w, h) / 2);
+        return (
+          <rect
+            key={s.id}
+            x={s.rect.x * W}
+            y={s.rect.y * H}
+            width={w}
+            height={h}
+            rx={r}
+            fill={s.role === "camera" ? "var(--cam)" : "var(--game)"}
+            fillOpacity={0.85}
+            stroke={s.style.border?.color ?? "none"}
+            strokeWidth={s.style.border ? 1.5 : 0}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+export function TemplatePicker() {
+  const { templates, templateId, setTemplate } = useApp();
+  const t = useT();
+  const td = useTDynamic();
+  return (
+    <aside className="templates">
+      <h3>{t("templates.title")}</h3>
+      <div className="template-list">
+        {templates.map((tpl) => (
+          <button key={tpl.id} className={`template ${tpl.id === templateId ? "active" : ""}`} onClick={() => setTemplate(tpl.id)}>
+            <Thumb t={tpl} />
+            <div>
+              <strong>{td(`templates.${tpl.id}.name`, tpl.name)}</strong>
+              <small>{td(`templates.${tpl.id}.description`, tpl.description)}</small>
+            </div>
+          </button>
+        ))}
+      </div>
+      <div className="legend">
+        <span><i style={{ background: "var(--cam)" }} />{t("roles.camera")}</span>
+        <span><i style={{ background: "var(--game)" }} />{t("roles.gameplay")}</span>
+      </div>
+    </aside>
+  );
+}

@@ -1,0 +1,166 @@
+/**
+ * Configuración del usuario. Se guarda en settings.json (carpeta de config de la app)
+ * a través del backend; aquí solo vive el estado y los valores por defecto.
+ */
+import { invoke } from "@tauri-apps/api/core";
+import { create } from "zustand";
+import type { Encoder, Quality } from "./core/render/ffmpeg";
+import type { SourceRole } from "./core/template/types";
+import { useI18n } from "./i18n";
+
+export const ACCENTS = {
+  twitch: { main: "#9146ff", soft: "#b48cff" },
+  tiktok: { main: "#25f4ee", soft: "#8ef9f5" },
+  youtube: { main: "#ff3b3b", soft: "#ff8a8a" },
+  lime: { main: "#84cc16", soft: "#bef264" },
+  amber: { main: "#f59e0b", soft: "#fcd34d" },
+} as const;
+export type AccentId = keyof typeof ACCENTS;
+
+export interface Settings {
+  general: {
+    lang: string;
+    accent: AccentId;
+  };
+  editor: {
+    aspectLock: Record<SourceRole, boolean>;
+    snap: boolean;
+    /** Multiplicador de la sensibilidad de la rueda (0.25–3). */
+    wheelSensitivity: number;
+    showSafeZones: boolean;
+    /** Duración inicial del clip al abrir un video, en segundos. */
+    defaultClipLength: number;
+  };
+  export: {
+    encoder: Encoder | "auto";
+    fps: "source" | 30 | 60;
+    quality: Quality;
+    audioBitrate: 128 | 192 | 320;
+    outputDir: string | null;
+    /** Si es false y hay carpeta, se guarda directamente sin preguntar. */
+    askOutput: boolean;
+    filePattern: string;
+    revealAfter: boolean;
+  };
+  advanced: {
+    ffmpegDir: string | null;
+  };
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  general: { lang: "es", accent: "twitch" },
+  editor: {
+    aspectLock: { camera: true, gameplay: false },
+    snap: true,
+    wheelSensitivity: 1,
+    showSafeZones: false,
+    defaultClipLength: 30,
+  },
+  export: {
+    encoder: "auto",
+    fps: "source",
+    quality: "balanced",
+    audioBitrate: 192,
+    outputDir: null,
+    askOutput: true,
+    filePattern: "{name}-{template}-{date}",
+    revealAfter: false,
+  },
+  advanced: { ffmpegDir: null },
+};
+
+/** Mezcla lo guardado con los valores por defecto (tolera archivos viejos o incompletos). */
+export function mergeSettings(saved: unknown): Settings {
+  const s = (saved && typeof saved === "object" ? saved : {}) as Partial<Record<keyof Settings, object>>;
+  const out = structuredClone(DEFAULT_SETTINGS);
+  for (const section of Object.keys(out) as (keyof Settings)[]) {
+    Object.assign(out[section], s[section] ?? {});
+  }
+  out.editor.aspectLock = { ...DEFAULT_SETTINGS.editor.aspectLock, ...out.editor.aspectLock };
+  if (!(out.general.accent in ACCENTS)) out.general.accent = DEFAULT_SETTINGS.general.accent;
+  return out;
+}
+
+/** Nombre de archivo a partir del patrón: {name} {template} {date} {time} {in} {out}. */
+export function buildFileName(
+  pattern: string,
+  vars: { name: string; template: string; start: number; end: number; now?: Date },
+): string {
+  const d = vars.now ?? new Date();
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const secs = (t: number) => `${Math.floor(t / 60)}m${p2(Math.floor(t % 60))}s`;
+  const map: Record<string, string> = {
+    name: vars.name,
+    template: vars.template,
+    date: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`,
+    time: `${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`,
+    in: secs(vars.start),
+    out: secs(vars.end),
+  };
+  const name = (pattern.trim() || DEFAULT_SETTINGS.export.filePattern)
+    .replace(/\{(\w+)\}/g, (m, k) => map[k] ?? m)
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, "_")
+    .trim();
+  return `${name || "clip"}.mp4`;
+}
+
+interface SettingsState {
+  settings: Settings;
+  loaded: boolean;
+  open: boolean;
+  load: () => Promise<void>;
+  update: <K extends keyof Settings>(section: K, patch: Partial<Settings[K]>) => void;
+  reset: () => void;
+  setOpen: (open: boolean) => void;
+}
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+function persist(s: Settings) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    invoke("save_settings", { value: s }).catch((e) => console.error("save_settings", e));
+  }, 300);
+}
+
+/** Efectos secundarios de la configuración fuera de React (idioma, color, FFmpeg). */
+function apply(s: Settings, prev?: Settings) {
+  if (useI18n.getState().lang !== s.general.lang) useI18n.getState().setLang(s.general.lang);
+  const accent = ACCENTS[s.general.accent];
+  document.documentElement.style.setProperty("--accent", accent.main);
+  document.documentElement.style.setProperty("--accent-2", accent.soft);
+  if (!prev || prev.advanced.ffmpegDir !== s.advanced.ffmpegDir)
+    invoke("set_ffmpeg_dir", { dir: s.advanced.ffmpegDir }).catch(() => {});
+}
+
+export const useSettings = create<SettingsState>((set, get) => ({
+  settings: { ...DEFAULT_SETTINGS, general: { ...DEFAULT_SETTINGS.general, lang: useI18n.getState().lang } },
+  loaded: false,
+  open: false,
+  load: async () => {
+    const saved = await invoke<unknown>("load_settings").catch(() => null);
+    const settings = mergeSettings(saved);
+    // Primer arranque: respetar el idioma detectado del sistema.
+    if (!saved) settings.general.lang = useI18n.getState().lang;
+    apply(settings);
+    set({ settings, loaded: true });
+  },
+  update: (section, patch) => {
+    const prev = get().settings;
+    const settings = { ...prev, [section]: { ...prev[section], ...patch } };
+    apply(settings, prev);
+    set({ settings });
+    persist(settings);
+  },
+  reset: () => {
+    const prev = get().settings;
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    settings.general.lang = prev.general.lang;
+    apply(settings, prev);
+    set({ settings });
+    persist(settings);
+  },
+  setOpen: (open) => set({ open }),
+}));
+
+/** Lectura directa sin suscripción (para lógica fuera de componentes). */
+export const getSettings = () => useSettings.getState().settings;

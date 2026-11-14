@@ -1,0 +1,30 @@
+# Kakera Clips
+
+App de escritorio para Windows (Tauri 2 + React/TS + FFmpeg) que convierte videos locales de stream en clips verticales 9:16 (cámara + gameplay) para TikTok / Shorts / Reels.
+
+## Comandos
+- `npm run tauri dev` — app de escritorio en desarrollo
+- `npm test` — vitest (incluye render real con FFmpeg si está en el PATH)
+- `npm run build` — tsc + vite
+
+## Arquitectura
+- **Plantilla = JSON con coordenadas normalizadas (0–1)** (`src/core/template/types.ts`, schema zod). Presets en `presets.ts`.
+- **Fuente única de geometría**: `src/core/geometry.ts`. La vista previa (`src/core/preview/draw.ts`, canvas 2D) y el render (`src/core/render/ffmpeg.ts`, `filter_complex`) deben pasar SIEMPRE por estas funciones para que coincidan al píxel. Dimensiones pares (yuv420p).
+- Esquinas redondeadas y bordes: el frontend genera PNGs (`renderAssetPng`) → `write_temp_file` → FFmpeg los usa con `alphamerge` / `overlay`. Evitar `geq` (lento).
+- Fondo blur: reducir ×8 (`BLUR_DOWNSCALE`), `boxblur`, reescalar; el canvas imita lo mismo.
+- Backend Rust (`src-tauri/src/ffmpeg.rs`): `probe_video`, `detect_encoders` (mini-encode real por encoder), `write_temp_file`, `render_clip` (eventos `render-progress` / `render-done`), `cancel_render`. FFmpeg se busca en `resources/binaries/` y si no en el PATH.
+- Estado global: zustand (`src/store.ts`). Recortes de origen por rol (`camera` / `gameplay`) son del proyecto, no de la plantilla.
+
+- **Editor de recortes**: la matemática vive en `src/core/crop.ts` (puro, con tests): mover con imán, redimensionar con/sin proporción, zoom con rueda, dibujar, `fitAspect`. `SourceView.tsx` solo traduce eventos del ratón.
+- **i18n** (`src/i18n/`): un JSON por idioma en `locales/`, autodetectado con `import.meta.glob`. `es.json` es la referencia y define el tipo `TKey`. `useT()` para claves fijas, `useTDynamic()` para claves calculadas con texto alternativo. Un test exige que todos los idiomas tengan las mismas claves y variables `{x}`.
+- **Errores del backend**: Rust devuelve códigos (`codigo` o `codigo:detalle`), el frontend los traduce con `errors.<codigo>`.
+- **Configuración** (`src/settings.ts`): zustand y `settings.json` en la carpeta de config de la app (comandos Rust `load_settings`/`save_settings`, escritura atómica). `mergeSettings` tolera archivos viejos. Las preferencias persistentes (proporción, imán, zonas seguras, encoder, fps, calidad, carpeta, patrón de nombre, carpeta de FFmpeg, idioma, acento) viven SOLO aquí, no en `store.ts`. Modal: `SettingsModal.tsx` (Ctrl+,).
+
+## Hoja de ruta
+F0 prueba técnica ✅ · F1 importar/timeline (básico ✅) · F2 editor de plantillas (siguiente) · F3 export/presets/cola · F4 biblioteca/brand kit/.kclip · F5 detección de cámara, cambio de layout por marcadores, zoom keyframes, proxies · Futuro: subtítulos Whisper, import Twitch, highlights.
+
+## Convenciones
+- Comentarios de código en español; la UI es multidioma (es/en).
+- Todo texto visible va en `locales/es.json` y `en.json` (nunca texto fijo en componentes).
+- Toda opción configurable nueva va en `Settings` + `DEFAULT_SETTINGS` y en una pestaña de `SettingsModal`.
+- Cualquier nueva propiedad visual de plantilla se implementa en draw.ts Y ffmpeg.ts, con test en `ffmpeg.test.ts`.

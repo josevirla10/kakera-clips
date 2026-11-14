@@ -1,0 +1,153 @@
+{
+  "_meta": {
+    "name": "English",
+    "flag": "🇺🇸"
+  },
+  "app": {
+    "openVideo": "Open video",
+    "language": "Language",
+    "dropHint": "Drop the video here"
+  },
+  "panes": {
+    "original": "Original",
+    "originalHint": "Mouse wheel to zoom in or out · drag on empty space to draw",
+    "result": "9:16 result"
+  },
+  "empty": {
+    "title": "Open a video to get started",
+    "body": "Drag a file here or use “Open video”. Works best with MP4 (H.264) from OBS or downloaded VODs."
+  },
+  "roles": {
+    "camera": "Camera",
+    "gameplay": "Gameplay"
+  },
+  "crop": {
+    "lockAspect": "Template aspect ratio",
+    "lockAspectTip": "Keeps the shape of the template slot so nothing gets cut off. Hold Shift to invert it while resizing.",
+    "fit": "Fit",
+    "fitTip": "Match the crop to the template slot shape",
+    "reset": "Reset",
+    "upscaled": "Upscaled ×{factor}",
+    "upscaledTip": "The crop is smaller than its slot in the 9:16 frame and will look pixelated. Enlarge the crop or shrink the slot.",
+    "hiddenArea": "out of frame",
+    "shortcuts": "Wheel: zoom · Shift: free ratio · Arrows: move (Shift ×10) · Esc: deselect"
+  },
+  "templates": {
+    "title": "Templates",
+    "split-cam-top": {
+      "name": "Classic split",
+      "description": "Camera on top, gameplay below"
+    },
+    "floating-cam": {
+      "name": "Floating cam",
+      "description": "Full-screen gameplay with a round camera"
+    },
+    "blur-center": {
+      "name": "Blur background",
+      "description": "Centered 16:9 gameplay over its own blurred background"
+    },
+    "reaction": {
+      "name": "Reaction",
+      "description": "Camera takes the spotlight, gameplay as context"
+    },
+    "half-half": {
+      "name": "50 / 50",
+      "description": "Exact split screen"
+    }
+  },
+  "preview": {
+    "safeZones": "Safe zones (TikTok / Shorts / Reels)",
+    "zoneTop": "top bar",
+    "zoneButtons": "buttons",
+    "zoneCaption": "title / caption"
+  },
+  "timeline": {
+    "playPause": "Play / pause (Space)",
+    "markIn": "In",
+    "markInTip": "Set in point (I)",
+    "markOut": "Out",
+    "markOutTip": "Set out point (O)"
+  },
+  "export": {
+    "encoder": "Encoder",
+    "cpu": "CPU (x264)",
+    "export": "Export 9:16",
+    "cancel": "Cancel",
+    "done": "✓ Done · show in folder",
+    "error": "✕ Error (hover to see)",
+    "cancelled": "Export cancelled",
+    "fileType": "MP4 video"
+  },
+  "errors": {
+    "ffprobe_missing": "ffprobe was not found. Install FFmpeg or add it to your PATH.",
+    "ffmpeg_missing": "ffmpeg was not found. Install FFmpeg or add it to your PATH.",
+    "no_video_stream": "The file has no video track.",
+    "probe_failed": "Could not read the video: {detail}",
+    "render_busy": "An export is already running."
+  },
+  "settings": {
+    "title": "Settings",
+    "open": "Settings (Ctrl+,)",
+    "close": "Close",
+    "reset": "Reset all",
+    "resetConfirm": "Reset all settings to their defaults?",
+    "saved": "Changes are saved automatically",
+    "tabs": {
+      "general": "General",
+      "editor": "Editor",
+      "export": "Export",
+      "advanced": "Advanced"
+    },
+    "general": {
+      "language": "Language",
+      "languageHint": "To add a language, copy a file from src/i18n/locales and translate it.",
+      "accent": "Accent color",
+      "accents": {
+        "twitch": "Twitch",
+        "tiktok": "TikTok",
+        "youtube": "YouTube",
+        "lime": "Lime",
+        "amber": "Amber"
+      }
+    },
+    "editor": {
+      "aspectLock": "Keep the template aspect ratio by default",
+      "snap": "Snap to edges and center while moving",
+      "snapHint": "Hold Alt while dragging to do the opposite.",
+      "wheel": "Wheel sensitivity (zoom)",
+      "safeZones": "Show safe zones in the preview",
+      "clipLength": "Initial clip length",
+      "seconds": "seconds"
+    },
+    "export": {
+      "encoder": "Encoder",
+      "auto": "Automatic (fastest available)",
+      "fps": "Frames per second",
+      "fpsSource": "Match the video (30 or 60)",
+      "quality": "Quality",
+      "qualityHigh": "High (large file)",
+      "qualityBalanced": "Balanced",
+      "qualitySmall": "Light (small file)",
+      "audio": "Audio bitrate",
+      "folder": "Output folder",
+      "folderDefault": "Same folder as the video",
+      "choose": "Choose…",
+      "clear": "Clear",
+      "askOutput": "Ask where to save every time",
+      "askOutputHint": "If off and a folder is set, clips are saved there directly.",
+      "pattern": "File name",
+      "patternHint": "Variables: {name} {template} {date} {time} {in} {out}",
+      "example": "Example: {file}",
+      "reveal": "Open the folder when done"
+    },
+    "advanced": {
+      "ffmpeg": "FFmpeg folder",
+      "ffmpegAuto": "Automatic (bundled with the app or PATH)",
+      "test": "Test",
+      "testing": "Testing…",
+      "ffmpegOk": "Found: {version}",
+      "encoders": "Available encoders: {list}",
+      "configFile": "Settings are stored in the app data folder (settings.json)."
+    }
+  }
+}

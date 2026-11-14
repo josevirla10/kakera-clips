@@ -1,0 +1,103 @@
+import type { SourceCrops, Template } from "./types";
+
+const CANVAS = { w: 1080, h: 1920 };
+/** Alto normalizado de un slot cuadrado de ancho `w` en un canvas 9:16. */
+const square = (w: number) => (w * CANVAS.w) / CANVAS.h;
+/** Alto normalizado de un slot 16:9 de ancho `w`. */
+const wide = (w: number) => (w * CANVAS.w * 9) / 16 / CANVAS.h;
+
+const PURPLE = "#9146FF";
+
+export const PRESETS: Template[] = [
+  {
+    id: "split-cam-top",
+    name: "Split clásico",
+    description: "Cámara arriba, gameplay abajo",
+    canvas: CANVAS,
+    background: { type: "color", color: "#0b0b10" },
+    slots: [
+      { id: "cam", role: "camera", rect: { x: 0, y: 0, w: 1, h: 0.38 }, fit: "cover", style: { radius: 0 } },
+      { id: "game", role: "gameplay", rect: { x: 0, y: 0.38, w: 1, h: 0.62 }, fit: "cover", style: { radius: 0 } },
+    ],
+  },
+  {
+    id: "floating-cam",
+    name: "Cam flotante",
+    description: "Gameplay a pantalla completa con cámara circular",
+    canvas: CANVAS,
+    background: { type: "color", color: "#000000" },
+    slots: [
+      { id: "game", role: "gameplay", rect: { x: 0, y: 0, w: 1, h: 1 }, fit: "cover", style: { radius: 0 } },
+      {
+        id: "cam",
+        role: "camera",
+        rect: { x: 0.06, y: 0.07, w: 0.36, h: square(0.36) },
+        fit: "cover",
+        style: { radius: 9999, border: { width: 8, color: PURPLE } },
+      },
+    ],
+  },
+  {
+    id: "blur-center",
+    name: "Fondo blur",
+    description: "Gameplay 16:9 centrado sobre su propio fondo desenfocado",
+    canvas: CANVAS,
+    background: { type: "blur", role: "gameplay", strength: 60, dim: 0.35 },
+    slots: [
+      {
+        id: "game",
+        role: "gameplay",
+        rect: { x: 0, y: (1 - wide(1)) / 2, w: 1, h: wide(1) },
+        fit: "cover",
+        style: { radius: 0 },
+      },
+      {
+        id: "cam",
+        role: "camera",
+        rect: { x: 0.25, y: 0.1, w: 0.5, h: square(0.5) * 0.75 },
+        fit: "cover",
+        style: { radius: 32, border: { width: 6, color: "#ffffff" } },
+      },
+    ],
+  },
+  {
+    id: "reaction",
+    name: "Reacción",
+    description: "Cámara protagonista, gameplay como contexto",
+    canvas: CANVAS,
+    background: { type: "blur", role: "camera", strength: 80, dim: 0.5 },
+    slots: [
+      {
+        id: "cam",
+        role: "camera",
+        rect: { x: 0.04, y: 0.04, w: 0.92, h: 0.56 },
+        fit: "cover",
+        style: { radius: 40, border: { width: 6, color: PURPLE } },
+      },
+      {
+        id: "game",
+        role: "gameplay",
+        rect: { x: 0.04, y: 0.62, w: 0.92, h: wide(0.92) },
+        fit: "cover",
+        style: { radius: 28 },
+      },
+    ],
+  },
+  {
+    id: "half-half",
+    name: "50 / 50",
+    description: "Pantalla dividida exacta",
+    canvas: CANVAS,
+    background: { type: "color", color: "#0b0b10" },
+    slots: [
+      { id: "cam", role: "camera", rect: { x: 0, y: 0, w: 1, h: 0.5 }, fit: "cover", style: { radius: 0 } },
+      { id: "game", role: "gameplay", rect: { x: 0, y: 0.5, w: 1, h: 0.5 }, fit: "cover", style: { radius: 0 } },
+    ],
+  },
+];
+
+/** Recortes por defecto: webcam típica en la esquina superior derecha, gameplay completo. */
+export const DEFAULT_CROPS: SourceCrops = {
+  camera: { x: 0.74, y: 0.02, w: 0.24, h: 0.3 },
+  gameplay: { x: 0, y: 0, w: 1, h: 1 },
+};

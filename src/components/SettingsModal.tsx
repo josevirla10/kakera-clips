@@ -1,0 +1,298 @@
+import { invoke } from "@tauri-apps/api/core";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
+import { useEffect, useState, type ReactNode } from "react";
+import type { Encoder, Quality } from "../core/render/ffmpeg";
+import { LOCALES, useT, useTDynamic } from "../i18n";
+import { ACCENTS, buildFileName, useSettings, type AccentId } from "../settings";
+import { useApp } from "../store";
+import { ENCODER_LABEL, refreshEncoders } from "./ExportPanel";
+
+type Tab = "general" | "editor" | "export" | "advanced";
+const TABS: { id: Tab; icon: string }[] = [
+  { id: "general", icon: "⚙" },
+  { id: "editor", icon: "▣" },
+  { id: "export", icon: "⇪" },
+  { id: "advanced", icon: "⌘" },
+];
+
+export function SettingsModal() {
+  const t = useT();
+  const { open, setOpen, reset } = useSettings();
+  const [tab, setTab] = useState<Tab>("general");
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.key === ",") {
+        e.preventDefault();
+        setOpen(!useSettings.getState().open);
+      } else if (e.key === "Escape" && useSettings.getState().open) {
+        e.stopImmediatePropagation();
+        setOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [setOpen]);
+
+  if (!open) return null;
+
+  return (
+    <div className="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+      <div className="modal settings" role="dialog" aria-modal aria-label={t("settings.title")}>
+        <nav className="settings-nav">
+          <h2>{t("settings.title")}</h2>
+          {TABS.map((x) => (
+            <button key={x.id} className={tab === x.id ? "on" : ""} onClick={() => setTab(x.id)}>
+              <span className="ico">{x.icon}</span>
+              {t(`settings.tabs.${x.id}`)}
+            </button>
+          ))}
+          <div className="nav-foot">
+            <small>{t("settings.saved")}</small>
+            <button className="small ghost" onClick={() => confirm(t("settings.resetConfirm")) && reset()}>
+              {t("settings.reset")}
+            </button>
+          </div>
+        </nav>
+        <section className="settings-body">
+          <button className="close" onClick={() => setOpen(false)} title={t("settings.close")}>✕</button>
+          {tab === "general" && <GeneralTab />}
+          {tab === "editor" && <EditorTab />}
+          {tab === "export" && <ExportTab />}
+          {tab === "advanced" && <AdvancedTab />}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Row({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="row">
+      <div className="row-label">
+        <span>{label}</span>
+        {hint && <small>{hint}</small>}
+      </div>
+      <div className="row-control">{children}</div>
+    </div>
+  );
+}
+
+function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button role="switch" aria-checked={checked} className={`switch ${checked ? "on" : ""}`} onClick={() => onChange(!checked)}>
+      <i />
+    </button>
+  );
+}
+
+function GeneralTab() {
+  const t = useT();
+  const td = useTDynamic();
+  const g = useSettings((s) => s.settings.general);
+  const update = useSettings((s) => s.update);
+  return (
+    <>
+      <h3>{t("settings.tabs.general")}</h3>
+      <Row label={t("settings.general.language")} hint={t("settings.general.languageHint")}>
+        <select value={g.lang} onChange={(e) => update("general", { lang: e.target.value })}>
+          {LOCALES.map((l) => (
+            <option key={l.code} value={l.code}>{l.flag} {l.name}</option>
+          ))}
+        </select>
+      </Row>
+      <Row label={t("settings.general.accent")}>
+        <div className="swatches">
+          {(Object.keys(ACCENTS) as AccentId[]).map((id) => (
+            <button
+              key={id}
+              className={`swatch ${g.accent === id ? "on" : ""}`}
+              style={{ ["--sw" as string]: ACCENTS[id].main }}
+              title={td(`settings.general.accents.${id}`, id)}
+              onClick={() => update("general", { accent: id })}
+            />
+          ))}
+        </div>
+      </Row>
+    </>
+  );
+}
+
+function EditorTab() {
+  const t = useT();
+  const e = useSettings((s) => s.settings.editor);
+  const update = useSettings((s) => s.update);
+  return (
+    <>
+      <h3>{t("settings.tabs.editor")}</h3>
+      <Row label={t("settings.editor.aspectLock")}>
+        <div className="stack">
+          {(["camera", "gameplay"] as const).map((role) => (
+            <label key={role} className="inline">
+              <Switch checked={e.aspectLock[role]} onChange={(v) => update("editor", { aspectLock: { ...e.aspectLock, [role]: v } })} />
+              {t(`roles.${role}`)}
+            </label>
+          ))}
+        </div>
+      </Row>
+      <Row label={t("settings.editor.snap")} hint={t("settings.editor.snapHint")}>
+        <Switch checked={e.snap} onChange={(v) => update("editor", { snap: v })} />
+      </Row>
+      <Row label={t("settings.editor.wheel")}>
+        <div className="inline">
+          <input
+            type="range" min={0.25} max={3} step={0.25} value={e.wheelSensitivity}
+            onChange={(ev) => update("editor", { wheelSensitivity: Number(ev.target.value) })}
+          />
+          <b className="num">×{e.wheelSensitivity.toFixed(2)}</b>
+        </div>
+      </Row>
+      <Row label={t("settings.editor.safeZones")}>
+        <Switch checked={e.showSafeZones} onChange={(v) => update("editor", { showSafeZones: v })} />
+      </Row>
+      <Row label={t("settings.editor.clipLength")}>
+        <div className="inline">
+          <input
+            type="number" min={5} max={180} step={5} value={e.defaultClipLength}
+            onChange={(ev) => update("editor", { defaultClipLength: Math.min(180, Math.max(5, Number(ev.target.value) || 30)) })}
+          />
+          <span className="muted">{t("settings.editor.seconds")}</span>
+        </div>
+      </Row>
+    </>
+  );
+}
+
+function ExportTab() {
+  const t = useT();
+  const x = useSettings((s) => s.settings.export);
+  const update = useSettings((s) => s.update);
+  const encoders = useApp((s) => s.encoders);
+  const example = buildFileName(x.filePattern, { name: "mi_stream", template: "split-cam-top", start: 754, end: 782 });
+
+  const chooseFolder = async () => {
+    const dir = await openDialog({ directory: true, multiple: false, defaultPath: x.outputDir ?? undefined });
+    if (typeof dir === "string") update("export", { outputDir: dir });
+  };
+
+  return (
+    <>
+      <h3>{t("settings.tabs.export")}</h3>
+      <Row label={t("settings.export.encoder")}>
+        <select value={x.encoder} onChange={(e) => update("export", { encoder: e.target.value as Encoder | "auto" })}>
+          <option value="auto">{t("settings.export.auto")}</option>
+          {encoders.map((e) => (
+            <option key={e} value={e}>{e === "libx264" ? t("export.cpu") : ENCODER_LABEL[e]}</option>
+          ))}
+        </select>
+      </Row>
+      <Row label={t("settings.export.fps")}>
+        <select
+          value={String(x.fps)}
+          onChange={(e) => update("export", { fps: e.target.value === "source" ? "source" : (Number(e.target.value) as 30 | 60) })}
+        >
+          <option value="source">{t("settings.export.fpsSource")}</option>
+          <option value="30">30 fps</option>
+          <option value="60">60 fps</option>
+        </select>
+      </Row>
+      <Row label={t("settings.export.quality")}>
+        <div className="segmented">
+          {(["small", "balanced", "high"] as Quality[]).map((q) => (
+            <button key={q} className={x.quality === q ? "on" : ""} onClick={() => update("export", { quality: q })}>
+              {t(q === "high" ? "settings.export.qualityHigh" : q === "balanced" ? "settings.export.qualityBalanced" : "settings.export.qualitySmall")}
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row label={t("settings.export.audio")}>
+        <div className="segmented">
+          {([128, 192, 320] as const).map((b) => (
+            <button key={b} className={x.audioBitrate === b ? "on" : ""} onClick={() => update("export", { audioBitrate: b })}>
+              {b} kbps
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row label={t("settings.export.folder")}>
+        <div className="path-picker">
+          <span className={`path ${x.outputDir ? "" : "muted"}`} title={x.outputDir ?? ""}>
+            {x.outputDir ?? t("settings.export.folderDefault")}
+          </span>
+          <button className="small" onClick={chooseFolder}>{t("settings.export.choose")}</button>
+          {x.outputDir && <button className="small ghost" onClick={() => update("export", { outputDir: null })}>{t("settings.export.clear")}</button>}
+        </div>
+      </Row>
+      <Row label={t("settings.export.askOutput")} hint={t("settings.export.askOutputHint")}>
+        <Switch checked={x.askOutput} onChange={(v) => update("export", { askOutput: v })} />
+      </Row>
+      <Row label={t("settings.export.pattern")} hint={t("settings.export.patternHint")}>
+        <div className="stack">
+          <input type="text" className="wide" value={x.filePattern} spellCheck={false} onChange={(e) => update("export", { filePattern: e.target.value })} />
+          <small className="muted">{t("settings.export.example", { file: example })}</small>
+        </div>
+      </Row>
+      <Row label={t("settings.export.reveal")}>
+        <Switch checked={x.revealAfter} onChange={(v) => update("export", { revealAfter: v })} />
+      </Row>
+    </>
+  );
+}
+
+function AdvancedTab() {
+  const t = useT();
+  const td = useTDynamic();
+  const a = useSettings((s) => s.settings.advanced);
+  const update = useSettings((s) => s.update);
+  const encoders = useApp((s) => s.encoders);
+  const [test, setTest] = useState<{ busy: boolean; msg?: string; ok?: boolean }>({ busy: false });
+
+  const runTest = async (dir = a.ffmpegDir) => {
+    setTest({ busy: true });
+    try {
+      await invoke("set_ffmpeg_dir", { dir });
+      const version = await invoke<string>("ffmpeg_version");
+      await refreshEncoders();
+      setTest({ busy: false, ok: true, msg: t("settings.advanced.ffmpegOk", { version }) });
+    } catch (e) {
+      setTest({ busy: false, ok: false, msg: td(`errors.${String(e)}`, String(e)) });
+    }
+  };
+
+  const chooseFolder = async () => {
+    const dir = await openDialog({ directory: true, multiple: false, defaultPath: a.ffmpegDir ?? undefined });
+    if (typeof dir === "string") {
+      update("advanced", { ffmpegDir: dir });
+      runTest(dir);
+    }
+  };
+
+  return (
+    <>
+      <h3>{t("settings.tabs.advanced")}</h3>
+      <Row label={t("settings.advanced.ffmpeg")}>
+        <div className="stack">
+          <div className="path-picker">
+            <span className={`path ${a.ffmpegDir ? "" : "muted"}`} title={a.ffmpegDir ?? ""}>
+              {a.ffmpegDir ?? t("settings.advanced.ffmpegAuto")}
+            </span>
+            <button className="small" onClick={chooseFolder}>{t("settings.export.choose")}</button>
+            {a.ffmpegDir && (
+              <button className="small ghost" onClick={() => { update("advanced", { ffmpegDir: null }); runTest(null); }}>
+                {t("settings.export.clear")}
+              </button>
+            )}
+            <button className="small" disabled={test.busy} onClick={() => runTest()}>
+              {test.busy ? t("settings.advanced.testing") : t("settings.advanced.test")}
+            </button>
+          </div>
+          {test.msg && <small className={test.ok ? "ok" : "err"}>{test.msg}</small>}
+          <small className="muted">
+            {t("settings.advanced.encoders", { list: encoders.map((e) => (e === "libx264" ? "x264" : ENCODER_LABEL[e])).join(", ") })}
+          </small>
+        </div>
+      </Row>
+      <p className="muted note">{t("settings.advanced.configFile")}</p>
+    </>
+  );
+}

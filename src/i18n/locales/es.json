@@ -1,0 +1,153 @@
+{
+  "_meta": {
+    "name": "Español",
+    "flag": "🇪🇸"
+  },
+  "app": {
+    "openVideo": "Abrir video",
+    "language": "Idioma",
+    "dropHint": "Suelta el video aquí"
+  },
+  "panes": {
+    "original": "Original",
+    "originalHint": "Rueda del ratón para ampliar o reducir · arrastra en vacío para dibujar",
+    "result": "Resultado 9:16"
+  },
+  "empty": {
+    "title": "Abre un video para empezar",
+    "body": "Arrastra un archivo aquí o usa «Abrir video». Funciona mejor con MP4 (H.264) de OBS o VODs descargados."
+  },
+  "roles": {
+    "camera": "Cámara",
+    "gameplay": "Gameplay"
+  },
+  "crop": {
+    "lockAspect": "Proporción de la plantilla",
+    "lockAspectTip": "Mantiene la forma del espacio en la plantilla para que no se corte nada. Mantén Shift para invertirlo al redimensionar.",
+    "fit": "Ajustar",
+    "fitTip": "Adapta el recorte a la forma de la plantilla",
+    "reset": "Restablecer",
+    "upscaled": "Ampliado ×{factor}",
+    "upscaledTip": "El recorte es más pequeño que su espacio en el 9:16 y se verá pixelado. Amplía el recorte o reduce el espacio.",
+    "hiddenArea": "fuera de cuadro",
+    "shortcuts": "Rueda: zoom · Shift: proporción libre · Flechas: mover (Shift ×10) · Esc: deseleccionar"
+  },
+  "templates": {
+    "title": "Plantillas",
+    "split-cam-top": {
+      "name": "Split clásico",
+      "description": "Cámara arriba, gameplay abajo"
+    },
+    "floating-cam": {
+      "name": "Cam flotante",
+      "description": "Gameplay a pantalla completa con cámara circular"
+    },
+    "blur-center": {
+      "name": "Fondo blur",
+      "description": "Gameplay 16:9 centrado sobre su propio fondo desenfocado"
+    },
+    "reaction": {
+      "name": "Reacción",
+      "description": "Cámara protagonista, gameplay como contexto"
+    },
+    "half-half": {
+      "name": "50 / 50",
+      "description": "Pantalla dividida exacta"
+    }
+  },
+  "preview": {
+    "safeZones": "Zonas seguras (TikTok / Shorts / Reels)",
+    "zoneTop": "barra superior",
+    "zoneButtons": "botones",
+    "zoneCaption": "título / descripción"
+  },
+  "timeline": {
+    "playPause": "Reproducir / pausa (Espacio)",
+    "markIn": "Entrada",
+    "markInTip": "Marcar entrada (I)",
+    "markOut": "Salida",
+    "markOutTip": "Marcar salida (O)"
+  },
+  "export": {
+    "encoder": "Encoder",
+    "cpu": "CPU (x264)",
+    "export": "Exportar 9:16",
+    "cancel": "Cancelar",
+    "done": "✓ Listo · mostrar en carpeta",
+    "error": "✕ Error (pasa el ratón para ver)",
+    "cancelled": "Exportación cancelada",
+    "fileType": "Video MP4"
+  },
+  "errors": {
+    "ffprobe_missing": "No se encontró ffprobe. Instala FFmpeg o añádelo al PATH.",
+    "ffmpeg_missing": "No se encontró ffmpeg. Instala FFmpeg o añádelo al PATH.",
+    "no_video_stream": "El archivo no tiene pista de video.",
+    "probe_failed": "No se pudo leer el video: {detail}",
+    "render_busy": "Ya hay una exportación en curso."
+  },
+  "settings": {
+    "title": "Configuración",
+    "open": "Configuración (Ctrl+,)",
+    "close": "Cerrar",
+    "reset": "Restablecer todo",
+    "resetConfirm": "¿Restablecer toda la configuración a los valores por defecto?",
+    "saved": "Los cambios se guardan automáticamente",
+    "tabs": {
+      "general": "General",
+      "editor": "Editor",
+      "export": "Exportación",
+      "advanced": "Avanzado"
+    },
+    "general": {
+      "language": "Idioma",
+      "languageHint": "Para añadir un idioma, copia un archivo de src/i18n/locales y tradúcelo.",
+      "accent": "Color de acento",
+      "accents": {
+        "twitch": "Twitch",
+        "tiktok": "TikTok",
+        "youtube": "YouTube",
+        "lime": "Lima",
+        "amber": "Ámbar"
+      }
+    },
+    "editor": {
+      "aspectLock": "Mantener la proporción de la plantilla por defecto",
+      "snap": "Imán a bordes y centro al mover",
+      "snapHint": "Mantén Alt al arrastrar para hacer lo contrario.",
+      "wheel": "Sensibilidad de la rueda (zoom)",
+      "safeZones": "Mostrar zonas seguras en la vista previa",
+      "clipLength": "Duración inicial del clip",
+      "seconds": "segundos"
+    },
+    "export": {
+      "encoder": "Encoder",
+      "auto": "Automático (el más rápido disponible)",
+      "fps": "Fotogramas por segundo",
+      "fpsSource": "Según el video (30 o 60)",
+      "quality": "Calidad",
+      "qualityHigh": "Alta (archivo grande)",
+      "qualityBalanced": "Equilibrada",
+      "qualitySmall": "Ligera (archivo pequeño)",
+      "audio": "Bitrate de audio",
+      "folder": "Carpeta de destino",
+      "folderDefault": "La misma carpeta que el video",
+      "choose": "Elegir…",
+      "clear": "Quitar",
+      "askOutput": "Preguntar dónde guardar cada vez",
+      "askOutputHint": "Si lo desactivas y hay carpeta elegida, se guarda directamente.",
+      "pattern": "Nombre del archivo",
+      "patternHint": "Variables: {name} {template} {date} {time} {in} {out}",
+      "example": "Ejemplo: {file}",
+      "reveal": "Abrir la carpeta al terminar"
+    },
+    "advanced": {
+      "ffmpeg": "Carpeta de FFmpeg",
+      "ffmpegAuto": "Automático (incluido con la app o PATH)",
+      "test": "Probar",
+      "testing": "Probando…",
+      "ffmpegOk": "Encontrado: {version}",
+      "encoders": "Encoders disponibles: {list}",
+      "configFile": "La configuración se guarda en la carpeta de datos de la app (settings.json)."
+    }
+  }
+}

@@ -1,0 +1,118 @@
+/**
+ * Traductor Template → canvas 2D para la vista previa en vivo.
+ * Dibuja en coordenadas del canvas de salida (1080×1920) y escala con setTransform.
+ */
+import {
+  BLUR_DOWNSCALE,
+  blurRadiusSmall,
+  containDest,
+  coverSource,
+  effectiveRadius,
+  slotPx,
+  sourcePx,
+} from "../geometry";
+import type { AssetSpec } from "../render/ffmpeg";
+import type { SourceCrops, Template, VideoInfo } from "../template/types";
+
+let blurCanvas: HTMLCanvasElement | null = null;
+
+export function drawFrame(
+  ctx: CanvasRenderingContext2D,
+  video: HTMLVideoElement,
+  info: VideoInfo,
+  t: Template,
+  crops: SourceCrops,
+) {
+  const W = t.canvas.w;
+  const H = t.canvas.h;
+  const scale = ctx.canvas.width / W;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.imageSmoothingQuality = "high";
+  const ready = video.readyState >= 2;
+  const bg = t.background;
+
+  // Fondo
+  if (bg.type === "color" || !ready) {
+    ctx.fillStyle = bg.type === "color" ? bg.color : "#000";
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    const sw = Math.round(W / BLUR_DOWNSCALE);
+    const sh = Math.round(H / BLUR_DOWNSCALE);
+    blurCanvas ??= document.createElement("canvas");
+    blurCanvas.width = sw;
+    blurCanvas.height = sh;
+    const b = blurCanvas.getContext("2d")!;
+    const src = coverSource(sourcePx(crops[bg.role], info.width, info.height), sw, sh);
+    // boxblur r×2 pasadas ≈ gaussiana con sigma ≈ 0.82·r
+    b.filter = `blur(${blurRadiusSmall(bg.strength) * 0.82}px)`;
+    b.drawImage(video, src.x, src.y, src.w, src.h, 0, 0, sw, sh);
+    ctx.drawImage(blurCanvas, 0, 0, W, H);
+    ctx.fillStyle = `rgba(0,0,0,${bg.dim})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Slots
+  for (const slot of t.slots) {
+    const px = slotPx(t, slot);
+    const r = effectiveRadius(slot.style.radius, px.w, px.h);
+    const src = sourcePx(crops[slot.role], info.width, info.height);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(px.x, px.y, px.w, px.h, r);
+    ctx.clip();
+    if (!ready) {
+      ctx.fillStyle = slot.role === "camera" ? "#2a1f3d" : "#1a2433";
+      ctx.fillRect(px.x, px.y, px.w, px.h);
+    } else if (slot.fit === "cover") {
+      const s = coverSource(src, px.w, px.h);
+      ctx.drawImage(video, s.x, s.y, s.w, s.h, px.x, px.y, px.w, px.h);
+    } else {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(px.x, px.y, px.w, px.h);
+      const d = containDest(src, px);
+      ctx.drawImage(video, src.x, src.y, src.w, src.h, d.x, d.y, d.w, d.h);
+    }
+    ctx.restore();
+
+    const border = slot.style.border;
+    if (border && border.width > 0) strokeBorder(ctx, px.x, px.y, px.w, px.h, r, border.width, border.color);
+  }
+}
+
+function strokeBorder(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number, w: number, h: number,
+  r: number, bw: number, color: string,
+) {
+  // Borde interior: el trazo queda dentro del slot (igual que el PNG de export).
+  const half = bw / 2;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = bw;
+  ctx.beginPath();
+  ctx.roundRect(x + half, y + half, w - bw, h - bw, Math.max(0, r - half));
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Genera el PNG de un asset (máscara blanca/negra o borde transparente) para FFmpeg. */
+export async function renderAssetPng(spec: AssetSpec): Promise<Uint8Array> {
+  const c = document.createElement("canvas");
+  c.width = spec.w;
+  c.height = spec.h;
+  const ctx = c.getContext("2d")!;
+  if (spec.kind === "mask") {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, spec.w, spec.h);
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.roundRect(0, 0, spec.w, spec.h, spec.radius);
+    ctx.fill();
+  } else {
+    strokeBorder(ctx, 0, 0, spec.w, spec.h, spec.radius, spec.borderWidth ?? 0, spec.color ?? "#fff");
+  }
+  const blob = await new Promise<Blob>((res, rej) =>
+    c.toBlob((b) => (b ? res(b) : rej(new Error("toBlob falló"))), "image/png"),
+  );
+  return new Uint8Array(await blob.arrayBuffer());
+}
