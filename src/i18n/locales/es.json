@@ -30,7 +30,7 @@
     "upscaled": "Ampliado ×{factor}",
     "upscaledTip": "El recorte es más pequeño que su espacio en el 9:16 y se verá pixelado. Amplía el recorte o reduce el espacio.",
     "hiddenArea": "fuera de cuadro",
-    "shortcuts": "Rueda: zoom · Shift: proporción libre · Flechas: mover (Shift ×10) · Esc: deseleccionar"
+    "shortcuts": "Rueda: ↑ agrandar ↓ reducir · Shift: proporción libre · Flechas: mover (Shift ×10) · Esc: deseleccionar"
   },
   "templates": {
     "title": "Plantillas",
@@ -66,7 +66,11 @@
     "markIn": "Entrada",
     "markInTip": "Marcar entrada (I)",
     "markOut": "Salida",
-    "markOutTip": "Marcar salida (O)"
+    "markOutTip": "Marcar salida (O)",
+    "rangeTip": "Arrastra para mover · bordes para recortar · rueda para alargar o acortar · doble clic para reproducir",
+    "trackTip": "Clic para ir · rueda: zoom · Shift+rueda: desplazar",
+    "fitClip": "Ajustar la vista al clip",
+    "showAll": "Ver todo el video"
   },
   "export": {
     "encoder": "Encoder",

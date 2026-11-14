@@ -24,6 +24,9 @@ export function SourceView() {
   const [guides, setGuides] = useState<Guides>(NO_GUIDES);
   const [dragging, setDragging] = useState<SourceRole | null>(null);
   const roles = [...new Set(template.slots.map((s) => s.role))];
+  // Orden de apilado: el recorte más pequeño siempre encima (si no, un gameplay a pantalla
+  // completa tapa a la cámara y no se puede tocar).
+  const byArea = [...roles].sort((a, b) => crops[b].w * crops[b].h - crops[a].w * crops[a].h);
   const active = selectedRole && roles.includes(selectedRole) ? selectedRole : null;
 
   const ctxFor = (role: SourceRole, invert = false): CropCtx => {
@@ -75,14 +78,18 @@ export function SourceView() {
       const px = (e.clientX - r.left) / r.width;
       const py = (e.clientY - r.top) / r.height;
       const { crops, selectedRole } = useApp.getState();
-      const hit = [...roles].reverse().find((role) => {
-        const c = crops[role];
-        return px >= c.x && px <= c.x + c.w && py >= c.y && py <= c.y + c.h;
-      });
+      // El más pequeño que contenga el cursor (el que se ve encima)
+      const hit = roles
+        .filter((role) => {
+          const c = crops[role];
+          return px >= c.x && px <= c.x + c.w && py >= c.y && py <= c.y + c.h;
+        })
+        .sort((a, b) => crops[a].w * crops[a].h - crops[b].w * crops[b].h)[0];
       const role = hit ?? (selectedRole && roles.includes(selectedRole) ? selectedRole : null);
       if (!role) return;
       e.preventDefault();
-      const factor = Math.exp(e.deltaY * (e.ctrlKey ? 0.004 : 0.0015) * wheelSensitivity);
+      // Rueda hacia arriba (deltaY < 0) = agrandar la selección
+      const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.004 : 0.0015) * wheelSensitivity);
       setCrop(role, zoomRect(crops[role], factor, px, py));
       set({ selectedRole: role });
     };
@@ -183,6 +190,7 @@ export function SourceView() {
               role={role}
               rect={crops[role]}
               selected={role === active}
+              z={2 + byArea.indexOf(role)}
               dragging={dragging === role}
               onDown={startCropDrag}
               onDoubleClick={() => useApp.getState().fitCrop(role)}
@@ -215,6 +223,7 @@ function CropBox(props: {
   rect: NormRect;
   selected: boolean;
   dragging: boolean;
+  z: number;
   label: string;
   hidden: NormRect | null;
   hiddenLabel: string;
@@ -226,7 +235,7 @@ function CropBox(props: {
   return (
     <div
       className={`crop ${selected ? "selected" : ""} ${dragging ? "dragging" : ""}`}
-      style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: `${c.w * 100}%`, height: `${c.h * 100}%`, borderColor: color, zIndex: selected ? 3 : 2 }}
+      style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: `${c.w * 100}%`, height: `${c.h * 100}%`, borderColor: color, zIndex: props.z }}
       onPointerDown={props.onDown(role, "move")}
       onDoubleClick={props.onDoubleClick}
     >

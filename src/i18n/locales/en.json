@@ -30,7 +30,7 @@
     "upscaled": "Upscaled ×{factor}",
     "upscaledTip": "The crop is smaller than its slot in the 9:16 frame and will look pixelated. Enlarge the crop or shrink the slot.",
     "hiddenArea": "out of frame",
-    "shortcuts": "Wheel: zoom · Shift: free ratio · Arrows: move (Shift ×10) · Esc: deselect"
+    "shortcuts": "Wheel: ↑ enlarge ↓ shrink · Shift: free ratio · Arrows: move (Shift ×10) · Esc: deselect"
   },
   "templates": {
     "title": "Templates",
@@ -66,7 +66,11 @@
     "markIn": "In",
     "markInTip": "Set in point (I)",
     "markOut": "Out",
-    "markOutTip": "Set out point (O)"
+    "markOutTip": "Set out point (O)",
+    "rangeTip": "Drag to move · edges to trim · wheel to lengthen or shorten · double-click to play",
+    "trackTip": "Click to seek · wheel: zoom · Shift+wheel: scroll",
+    "fitClip": "Zoom to the clip",
+    "showAll": "Show the whole video"
   },
   "export": {
     "encoder": "Encoder",

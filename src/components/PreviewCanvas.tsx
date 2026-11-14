@@ -54,6 +54,7 @@ export function PreviewCanvas() {
 
   return (
     <div className="preview">
+      <div className="stage">
       <div className="phone">
         <canvas ref={canvasRef} width={540} height={960} />
         {showSafeZones && (
@@ -65,6 +66,7 @@ export function PreviewCanvas() {
             ))}
           </div>
         )}
+      </div>
       </div>
       <label className="toggle">
         <input type="checkbox" checked={showSafeZones} onChange={(e) => update("editor", { showSafeZones: e.target.checked })} />
