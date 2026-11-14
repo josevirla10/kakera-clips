@@ -17,8 +17,9 @@ App de escritorio para Windows (Tauri 2 + React/TS + FFmpeg) que convierte video
 
 - **Editor de recortes**: la matemática vive en `src/core/crop.ts` (puro, con tests): mover con imán, redimensionar con/sin proporción, zoom con rueda, dibujar, `fitAspect`. `SourceView.tsx` solo traduce eventos del ratón.
 - **i18n** (`src/i18n/`): un JSON por idioma en `locales/`, autodetectado con `import.meta.glob`. `es.json` es la referencia y define el tipo `TKey`. `useT()` para claves fijas, `useTDynamic()` para claves calculadas con texto alternativo. Un test exige que todos los idiomas tengan las mismas claves y variables `{x}`.
+- **Temas** (`src/themes/`): un JSON por tema autodetectado (como los idiomas). `medianoche.json` es la referencia de claves; cada color se publica como variable CSS `--<clave>` (`applyTheme`). `accent-gradient` es opcional. `"auto"` sigue el modo claro/oscuro de Windows. Un test valida claves y formato de color. Los nombres de los temas NO usan marcas (nada de "YouTube", "TikTok"...).
 - **Errores del backend**: Rust devuelve códigos (`codigo` o `codigo:detalle`), el frontend los traduce con `errors.<codigo>`.
-- **Configuración** (`src/settings.ts`): zustand y `settings.json` en la carpeta de config de la app (comandos Rust `load_settings`/`save_settings`, escritura atómica). `mergeSettings` tolera archivos viejos. Las preferencias persistentes (proporción, imán, zonas seguras, encoder, fps, calidad, carpeta, patrón de nombre, carpeta de FFmpeg, idioma, acento) viven SOLO aquí, no en `store.ts`. Modal: `SettingsModal.tsx` (Ctrl+,).
+- **Configuración** (`src/settings.ts`): zustand y `settings.json` en la carpeta de config de la app (comandos Rust `load_settings`/`save_settings`, escritura atómica). `mergeSettings` tolera archivos viejos. Las preferencias persistentes (proporción, imán, zonas seguras, encoder, fps, calidad, carpeta, patrón de nombre, carpeta de FFmpeg, idioma, tema) viven SOLO aquí, no en `store.ts`. Modal: `SettingsModal.tsx` (Ctrl+,).
 
 ## Hoja de ruta
 F0 prueba técnica ✅ · F1 importar/timeline (básico ✅) · F2 editor de plantillas (siguiente) · F3 export/presets/cola · F4 biblioteca/brand kit/.kclip · F5 detección de cámara, cambio de layout por marcadores, zoom keyframes, proxies · Futuro: subtítulos Whisper, import Twitch, highlights.
@@ -26,5 +27,6 @@ F0 prueba técnica ✅ · F1 importar/timeline (básico ✅) · F2 editor de pla
 ## Convenciones
 - Comentarios de código en español; la UI es multidioma (es/en).
 - Todo texto visible va en `locales/es.json` y `en.json` (nunca texto fijo en componentes).
+- En `App.css` no se usan colores fijos para la interfaz: siempre `var(--…)` del tema (solo lo que va encima del video puede ser fijo).
 - Toda opción configurable nueva va en `Settings` + `DEFAULT_SETTINGS` y en una pestaña de `SettingsModal`.
 - Cualquier nueva propiedad visual de plantilla se implementa en draw.ts Y ffmpeg.ts, con test en `ffmpeg.test.ts`.

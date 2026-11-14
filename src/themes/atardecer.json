@@ -1,0 +1,25 @@
+{
+  "_meta": { "name": { "es": "Atardecer", "en": "Sunset" }, "mode": "dark", "order": 5 },
+  "colors": {
+    "bg": "#100b14",
+    "panel": "#1a1220",
+    "panel-2": "#25192d",
+    "panel-sunken": "#140e19",
+    "line": "#3a2a44",
+    "text": "#fbeff6",
+    "muted": "#a993b4",
+    "accent": "#d62976",
+    "accent-2": "#fa7e1e",
+    "on-accent": "#ffffff",
+    "accent-gradient": "linear-gradient(45deg, #fa7e1e, #d62976 50%, #962fbf)",
+    "cam": "#feda75",
+    "game": "#4f9cf5",
+    "danger": "#ff4d6d",
+    "ok": "#4ade80",
+    "warn": "#feda75",
+    "playhead": "#ffffff",
+    "grid": "rgba(255, 255, 255, 0.06)",
+    "frame": "#25192d",
+    "overlay": "rgba(16, 11, 20, 0.75)"
+  }
+}

@@ -7,20 +7,13 @@ import { create } from "zustand";
 import type { Encoder, Quality } from "./core/render/ffmpeg";
 import type { SourceRole } from "./core/template/types";
 import { useI18n } from "./i18n";
-
-export const ACCENTS = {
-  twitch: { main: "#9146ff", soft: "#b48cff" },
-  tiktok: { main: "#25f4ee", soft: "#8ef9f5" },
-  youtube: { main: "#ff3b3b", soft: "#ff8a8a" },
-  lime: { main: "#84cc16", soft: "#bef264" },
-  amber: { main: "#f59e0b", soft: "#fcd34d" },
-} as const;
-export type AccentId = keyof typeof ACCENTS;
+import { applyTheme, AUTO_THEME, THEMES, watchSystemTheme } from "./themes";
 
 export interface Settings {
   general: {
     lang: string;
-    accent: AccentId;
+    /** Id de un tema de src/themes, o "auto" para seguir a Windows. */
+    theme: string;
   };
   editor: {
     aspectLock: Record<SourceRole, boolean>;
@@ -48,7 +41,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  general: { lang: "es", accent: "twitch" },
+  general: { lang: "es", theme: AUTO_THEME },
   editor: {
     aspectLock: { camera: true, gameplay: false },
     snap: true,
@@ -77,7 +70,9 @@ export function mergeSettings(saved: unknown): Settings {
     Object.assign(out[section], s[section] ?? {});
   }
   out.editor.aspectLock = { ...DEFAULT_SETTINGS.editor.aspectLock, ...out.editor.aspectLock };
-  if (!(out.general.accent in ACCENTS)) out.general.accent = DEFAULT_SETTINGS.general.accent;
+  delete (out.general as Record<string, unknown>).accent; // opción antigua, reemplazada por los temas
+  if (out.general.theme !== AUTO_THEME && !THEMES.some((t) => t.id === out.general.theme))
+    out.general.theme = DEFAULT_SETTINGS.general.theme;
   return out;
 }
 
@@ -125,9 +120,10 @@ function persist(s: Settings) {
 /** Efectos secundarios de la configuración fuera de React (idioma, color, FFmpeg). */
 function apply(s: Settings, prev?: Settings) {
   if (useI18n.getState().lang !== s.general.lang) useI18n.getState().setLang(s.general.lang);
-  const accent = ACCENTS[s.general.accent];
-  document.documentElement.style.setProperty("--accent", accent.main);
-  document.documentElement.style.setProperty("--accent-2", accent.soft);
+  if (!prev || prev.general.theme !== s.general.theme) {
+    applyTheme(s.general.theme);
+    watchSystemTheme(s.general.theme);
+  }
   if (!prev || prev.advanced.ffmpegDir !== s.advanced.ffmpegDir)
     invoke("set_ffmpeg_dir", { dir: s.advanced.ffmpegDir }).catch(() => {});
 }

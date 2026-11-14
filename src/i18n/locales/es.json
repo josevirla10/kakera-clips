@@ -105,14 +105,9 @@
     "general": {
       "language": "Idioma",
       "languageHint": "Para añadir un idioma, copia un archivo de src/i18n/locales y tradúcelo.",
-      "accent": "Color de acento",
-      "accents": {
-        "twitch": "Twitch",
-        "tiktok": "TikTok",
-        "youtube": "YouTube",
-        "lime": "Lima",
-        "amber": "Ámbar"
-      }
+      "theme": "Tema",
+      "themeHint": "Para añadir un tema, copia un archivo de src/themes y cambia sus colores.",
+      "themeAuto": "Automático (según Windows)"
     },
     "editor": {
       "aspectLock": "Mantener la proporción de la plantilla por defecto",

@@ -16,6 +16,48 @@ import type { SourceCrops, Template, VideoInfo } from "../template/types";
 
 let blurCanvas: HTMLCanvasElement | null = null;
 
+/** Colores del relleno de ejemplo (sin video): vienen del tema de la interfaz, no de la plantilla. */
+export interface PlaceholderPalette {
+  /** Fondo del 9:16 vacío */
+  frame: string;
+  bg: string;
+  camera: string;
+  gameplay: string;
+  text: string;
+}
+let palette: PlaceholderPalette = { frame: "#0e0e15", bg: "#1b1b26", camera: "#c084fc", gameplay: "#34d399", text: "#ececf3" };
+export const setPlaceholderPalette = (p: PlaceholderPalette) => (palette = p);
+export const getPlaceholderPalette = () => palette;
+
+/** Dibuja un slot vacío: color del rol translúcido, borde y nombre del rol. */
+export function drawPlaceholderSlot(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number, w: number, h: number, r: number,
+  role: "camera" | "gameplay", label?: string,
+) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fillStyle = palette.bg;
+  ctx.fill();
+  ctx.globalAlpha = 0.28;
+  ctx.fillStyle = palette[role];
+  ctx.fill();
+  ctx.globalAlpha = 0.7;
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = palette[role];
+  ctx.stroke();
+  if (label) {
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = palette.text;
+    ctx.font = `600 ${Math.max(28, Math.min(64, h * 0.12))}px "Segoe UI", system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, x + w / 2, y + h / 2);
+  }
+  ctx.restore();
+}
+
 export function drawFrame(
   ctx: CanvasRenderingContext2D,
   video: HTMLVideoElement,
@@ -61,8 +103,7 @@ export function drawFrame(
     ctx.roundRect(px.x, px.y, px.w, px.h, r);
     ctx.clip();
     if (!ready) {
-      ctx.fillStyle = slot.role === "camera" ? "#2a1f3d" : "#1a2433";
-      ctx.fillRect(px.x, px.y, px.w, px.h);
+      drawPlaceholderSlot(ctx, px.x, px.y, px.w, px.h, r, slot.role);
     } else if (slot.fit === "cover") {
       const s = coverSource(src, px.w, px.h);
       ctx.drawImage(video, s.x, s.y, s.w, s.h, px.x, px.y, px.w, px.h);

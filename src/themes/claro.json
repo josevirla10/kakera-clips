@@ -1,0 +1,24 @@
+{
+  "_meta": { "name": { "es": "Luz de día", "en": "Daylight" }, "mode": "light", "order": 2 },
+  "colors": {
+    "bg": "#f4f4f8",
+    "panel": "#ffffff",
+    "panel-2": "#ececf3",
+    "panel-sunken": "#e6e6ee",
+    "line": "#d6d6e0",
+    "text": "#17171f",
+    "muted": "#666678",
+    "accent": "#7c3aed",
+    "accent-2": "#6d28d9",
+    "on-accent": "#ffffff",
+    "cam": "#a855f7",
+    "game": "#059669",
+    "danger": "#e11d48",
+    "ok": "#059669",
+    "warn": "#a16207",
+    "playhead": "#17171f",
+    "grid": "rgba(0, 0, 0, 0.07)",
+    "frame": "#d0d0dc",
+    "overlay": "rgba(30, 30, 40, 0.45)"
+  }
+}

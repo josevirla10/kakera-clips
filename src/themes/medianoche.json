@@ -1,0 +1,24 @@
+{
+  "_meta": { "name": { "es": "Medianoche", "en": "Midnight" }, "mode": "dark", "order": 1 },
+  "colors": {
+    "bg": "#0b0b10",
+    "panel": "#13131b",
+    "panel-2": "#1b1b26",
+    "panel-sunken": "#0e0e15",
+    "line": "#2a2a38",
+    "text": "#ececf3",
+    "muted": "#8b8ba0",
+    "accent": "#9146ff",
+    "accent-2": "#b48cff",
+    "on-accent": "#ffffff",
+    "cam": "#c084fc",
+    "game": "#34d399",
+    "danger": "#f43f5e",
+    "ok": "#34d399",
+    "warn": "#fde047",
+    "playhead": "#ffffff",
+    "grid": "rgba(255, 255, 255, 0.05)",
+    "frame": "#1d1d29",
+    "overlay": "rgba(5, 5, 9, 0.72)"
+  }
+}

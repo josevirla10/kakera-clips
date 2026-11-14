@@ -2,8 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Encoder, Quality } from "../core/render/ffmpeg";
-import { LOCALES, useT, useTDynamic } from "../i18n";
-import { ACCENTS, buildFileName, useSettings, type AccentId } from "../settings";
+import { LOCALES, useI18n, useT, useTDynamic } from "../i18n";
+import { buildFileName, useSettings } from "../settings";
+import { AUTO_THEME, resolveTheme, THEMES, themeName, type Theme } from "../themes";
 import { useApp } from "../store";
 import { ENCODER_LABEL, refreshEncoders } from "./ExportPanel";
 
@@ -66,9 +67,9 @@ export function SettingsModal() {
   );
 }
 
-function Row({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+function Row({ label, hint, children, stacked }: { label: string; hint?: ReactNode; children: ReactNode; stacked?: boolean }) {
   return (
-    <div className="row">
+    <div className={`row ${stacked ? "stacked" : ""}`}>
       <div className="row-label">
         <span>{label}</span>
         {hint && <small>{hint}</small>}
@@ -86,9 +87,30 @@ function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean
   );
 }
 
+/** Miniatura de la interfaz pintada con los colores del tema. */
+function ThemeMock({ theme }: { theme: Theme }) {
+  const c = theme.colors;
+  return (
+    <div className="theme-mock" style={{ background: c.bg }}>
+      <div className="side" style={{ background: c.panel }}>
+        <i style={{ background: c.accent }} />
+        <i style={{ background: c.line }} />
+        <i style={{ background: c.line }} />
+      </div>
+      <div className="main">
+        <div className="chips">
+          <i style={{ background: c.cam }} />
+          <i style={{ background: c.game }} />
+        </div>
+        <div className="btn" style={{ background: c["accent-gradient"] ?? c.accent }} />
+      </div>
+    </div>
+  );
+}
+
 function GeneralTab() {
   const t = useT();
-  const td = useTDynamic();
+  const lang = useI18n((s) => s.lang);
   const g = useSettings((s) => s.settings.general);
   const update = useSettings((s) => s.update);
   return (
@@ -101,16 +123,20 @@ function GeneralTab() {
           ))}
         </select>
       </Row>
-      <Row label={t("settings.general.accent")}>
-        <div className="swatches">
-          {(Object.keys(ACCENTS) as AccentId[]).map((id) => (
-            <button
-              key={id}
-              className={`swatch ${g.accent === id ? "on" : ""}`}
-              style={{ ["--sw" as string]: ACCENTS[id].main }}
-              title={td(`settings.general.accents.${id}`, id)}
-              onClick={() => update("general", { accent: id })}
-            />
+      <Row label={t("settings.general.theme")} hint={t("settings.general.themeHint")} stacked>
+        <div className="themes-grid">
+          <button className={`theme-card ${g.theme === AUTO_THEME ? "on" : ""}`} onClick={() => update("general", { theme: AUTO_THEME })}>
+            <div className="theme-mock auto">
+              <ThemeMock theme={resolveTheme("medianoche")} />
+              <ThemeMock theme={resolveTheme("claro")} />
+            </div>
+            <span>{t("settings.general.themeAuto")}</span>
+          </button>
+          {THEMES.map((th) => (
+            <button key={th.id} className={`theme-card ${g.theme === th.id ? "on" : ""}`} onClick={() => update("general", { theme: th.id })}>
+              <ThemeMock theme={th} />
+              <span>{themeName(th, lang)}</span>
+            </button>
           ))}
         </div>
       </Row>

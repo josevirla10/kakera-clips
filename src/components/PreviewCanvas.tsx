@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { drawFrame } from "../core/preview/draw";
+import { drawFrame, drawPlaceholderSlot, getPlaceholderPalette, setPlaceholderPalette } from "../core/preview/draw";
 import { useT, type TKey } from "../i18n";
 import { useSettings } from "../settings";
 import { useApp, useTemplate } from "../store";
@@ -19,8 +19,23 @@ export function PreviewCanvas() {
   const { crops, info, videoEl } = useApp();
   const showSafeZones = useSettings((s) => s.settings.editor.showSafeZones);
   const update = useSettings((s) => s.update);
-  const state = useRef({ template, crops, info, videoEl });
-  state.current = { template, crops, info, videoEl };
+  const labels = { camera: tr("roles.camera"), gameplay: tr("roles.gameplay") };
+  const state = useRef({ template, crops, info, videoEl, labels });
+  state.current = { template, crops, info, videoEl, labels };
+
+  // El relleno de ejemplo usa los colores del tema: se relee cuando cambia el tema.
+  useEffect(() => {
+    const root = document.documentElement;
+    const read = () => {
+      const cs = getComputedStyle(root);
+      const v = (k: string) => cs.getPropertyValue(`--${k}`).trim();
+      setPlaceholderPalette({ frame: v("panel-sunken"), bg: v("panel-2"), camera: v("cam"), gameplay: v("game"), text: v("text") });
+    };
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(root, { attributes: true, attributeFilter: ["style", "data-theme"] });
+    return () => mo.disconnect();
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -31,7 +46,7 @@ export function PreviewCanvas() {
       if (info && videoEl) drawFrame(ctx, videoEl, info, template, crops);
       else {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.fillStyle = "#0b0b10";
+        ctx.fillStyle = getPlaceholderPalette().frame;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         drawPlaceholder(ctx, canvas.width / template.canvas.w);
       }
@@ -42,13 +57,13 @@ export function PreviewCanvas() {
   }, []);
 
   const drawPlaceholder = (ctx: CanvasRenderingContext2D, s: number) => {
-    const t = state.current.template;
+    const { template: t, labels } = state.current;
     ctx.setTransform(s, 0, 0, s, 0, 0);
     for (const slot of t.slots) {
-      ctx.fillStyle = slot.role === "camera" ? "#2a1f3d" : "#14262a";
-      ctx.beginPath();
-      ctx.roundRect(slot.rect.x * t.canvas.w, slot.rect.y * t.canvas.h, slot.rect.w * t.canvas.w, slot.rect.h * t.canvas.h, Math.min(slot.style.radius, 400));
-      ctx.fill();
+      const w = slot.rect.w * t.canvas.w;
+      const h = slot.rect.h * t.canvas.h;
+      const r = Math.min(slot.style.radius, Math.min(w, h) / 2);
+      drawPlaceholderSlot(ctx, slot.rect.x * t.canvas.w, slot.rect.y * t.canvas.h, w, h, r, slot.role, labels[slot.role]);
     }
   };
 

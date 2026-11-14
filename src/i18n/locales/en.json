@@ -105,14 +105,9 @@
     "general": {
       "language": "Language",
       "languageHint": "To add a language, copy a file from src/i18n/locales and translate it.",
-      "accent": "Accent color",
-      "accents": {
-        "twitch": "Twitch",
-        "tiktok": "TikTok",
-        "youtube": "YouTube",
-        "lime": "Lime",
-        "amber": "Amber"
-      }
+      "theme": "Theme",
+      "themeHint": "To add a theme, copy a file from src/themes and change its colors.",
+      "themeAuto": "Automatic (follows Windows)"
     },
     "editor": {
       "aspectLock": "Keep the template aspect ratio by default",

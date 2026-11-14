@@ -12,7 +12,8 @@ describe("mergeSettings", () => {
   });
   it("tolera basura", () => {
     expect(mergeSettings("roto")).toEqual(DEFAULT_SETTINGS);
-    expect(mergeSettings({ general: { accent: "nope" } }).general.accent).toBe("twitch");
+    expect(mergeSettings({ general: { theme: "nope" } }).general.theme).toBe("auto");
+    expect(mergeSettings({ general: { theme: "neon", accent: "twitch" } }).general).toEqual({ lang: "es", theme: "neon" });
   });
 });
 

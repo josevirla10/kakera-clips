@@ -1,0 +1,24 @@
+{
+  "_meta": { "name": { "es": "Carmesí", "en": "Crimson" }, "mode": "dark", "order": 4 },
+  "colors": {
+    "bg": "#0f0f0f",
+    "panel": "#181818",
+    "panel-2": "#272727",
+    "panel-sunken": "#121212",
+    "line": "#3a3a3a",
+    "text": "#f1f1f1",
+    "muted": "#aaaaaa",
+    "accent": "#ff0033",
+    "accent-2": "#ff6b81",
+    "on-accent": "#ffffff",
+    "cam": "#ff8fa3",
+    "game": "#3ea6ff",
+    "danger": "#ff4e45",
+    "ok": "#2ba640",
+    "warn": "#ffd54f",
+    "playhead": "#ffffff",
+    "grid": "rgba(255, 255, 255, 0.06)",
+    "frame": "#272727",
+    "overlay": "rgba(0, 0, 0, 0.7)"
+  }
+}

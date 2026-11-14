@@ -1,0 +1,24 @@
+{
+  "_meta": { "name": { "es": "Neón", "en": "Neon" }, "mode": "dark", "order": 3 },
+  "colors": {
+    "bg": "#000000",
+    "panel": "#0f0f0f",
+    "panel-2": "#1c1c1c",
+    "panel-sunken": "#070707",
+    "line": "#2c2c2c",
+    "text": "#ffffff",
+    "muted": "#8a8a8a",
+    "accent": "#fe2c55",
+    "accent-2": "#25f4ee",
+    "on-accent": "#ffffff",
+    "cam": "#25f4ee",
+    "game": "#fe2c55",
+    "danger": "#ff4d4d",
+    "ok": "#25f4ee",
+    "warn": "#ffe066",
+    "playhead": "#25f4ee",
+    "grid": "rgba(255, 255, 255, 0.06)",
+    "frame": "#1c1c1c",
+    "overlay": "rgba(0, 0, 0, 0.75)"
+  }
+}
