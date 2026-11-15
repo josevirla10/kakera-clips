@@ -40,6 +40,12 @@ export interface Settings {
   advanced: {
     ffmpegDir: string | null;
   };
+  /** Subtítulos automáticos (whisper.cpp). */
+  subtitles: {
+    engine: "cpu" | "cuda";
+    model: "base" | "small" | "medium";
+    language: string;
+  };
   /** Brand kit: logos guardados y @usuario ({handle} en los textos). */
   brand: {
     handle: string;
@@ -69,6 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   advanced: { ffmpegDir: null },
   brand: { handle: "", logos: [] },
+  subtitles: { engine: "cpu", model: "small", language: "auto" },
 };
 
 /** Mezcla lo guardado con los valores por defecto (tolera archivos viejos o incompletos). */

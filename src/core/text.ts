@@ -178,3 +178,103 @@ export function drawTextLayer(ctx: CanvasRenderingContext2D, layer: TextLayer, b
   });
   ctx.restore();
 }
+
+/**
+ * Subtítulo con una palabra resaltada (karaoke). `active` = índice de la palabra resaltada o -1.
+ * Usa el mismo ajuste en líneas y auto-reducción que los textos.
+ */
+export function drawCaption(
+  ctx: CanvasRenderingContext2D,
+  layer: TextLayer,
+  box: { x: number; y: number; w: number; h: number },
+  tokens: string[],
+  active: number,
+  highlight: string,
+) {
+  const words = tokens.map((t) => (layer.uppercase ? t.toLocaleUpperCase() : t));
+  const text = words.join(" ");
+  if (!text.trim()) return;
+  const { size, lines } = fitText(text, layer, box, (s) => {
+    ctx.font = cssFont(layer, s);
+    return (str: string) => ctx.measureText(str).width;
+  });
+  ctx.save();
+  ctx.font = cssFont(layer, size);
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  const pad = textPadding(layer, size);
+  const lh = size * LINE_HEIGHT;
+  const blockH = lines.length * lh;
+  const top = box.y + (box.h - blockH) / 2;
+  const space = ctx.measureText(" ").width;
+
+  // Repartir cada trozo de línea a su palabra original (también si una palabra se cortó por letras)
+  let ptr = 0;
+  let consumed = 0;
+  const pieces = lines.map((line) =>
+    line.split(" ").filter(Boolean).map((piece) => {
+      const owner = ptr;
+      consumed += piece.length;
+      if (consumed >= (words[ptr]?.length ?? 0)) {
+        ptr++;
+        consumed = 0;
+      }
+      return { piece, owner, w: ctx.measureText(piece).width };
+    }),
+  );
+
+  const lineWidth = (ps: { w: number }[]) => ps.reduce((n, p) => n + p.w, 0) + space * Math.max(0, ps.length - 1);
+  const startX = (ps: { w: number }[]) => {
+    const w = lineWidth(ps);
+    return layer.align === "left" ? box.x + pad.x : layer.align === "right" ? box.x + box.w - pad.x - w : box.x + (box.w - w) / 2;
+  };
+
+  if (layer.background && layer.background.opacity > 0) {
+    const maxW = Math.max(...pieces.map(lineWidth));
+    const bw = maxW + pad.x * 2;
+    const bh = blockH + (pad.y - (layer.stroke?.width ?? 0)) * 2;
+    const bx = layer.align === "left" ? box.x : layer.align === "right" ? box.x + box.w - bw : box.x + (box.w - bw) / 2;
+    ctx.fillStyle = hexToRgba(layer.background.color, layer.background.opacity);
+    ctx.beginPath();
+    ctx.roundRect(bx, top - (bh - blockH) / 2, bw, bh, Math.min(layer.background.radius, bh / 2));
+    ctx.fill();
+  }
+
+  pieces.forEach((ps, li) => {
+    const y = top + lh * (li + 0.5);
+    // Contorno de toda la línea primero (con sombra), luego el relleno de cada palabra
+    if (layer.stroke && layer.stroke.width > 0) {
+      if (layer.shadow) {
+        ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+        ctx.shadowBlur = size * 0.12;
+        ctx.shadowOffsetY = size * 0.05;
+      }
+      ctx.lineJoin = "round";
+      ctx.miterLimit = 2;
+      ctx.lineWidth = layer.stroke.width * 2;
+      ctx.strokeStyle = layer.stroke.color;
+      let x = startX(ps);
+      for (const p of ps) {
+        ctx.strokeText(p.piece, x, y);
+        x += p.w + space;
+      }
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+    } else if (layer.shadow) {
+      ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+      ctx.shadowBlur = size * 0.12;
+      ctx.shadowOffsetY = size * 0.05;
+    }
+    let x = startX(ps);
+    for (const p of ps) {
+      ctx.fillStyle = p.owner === active ? highlight : layer.color;
+      ctx.fillText(p.piece, x, y);
+      x += p.w + space;
+    }
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+  });
+  ctx.restore();
+}

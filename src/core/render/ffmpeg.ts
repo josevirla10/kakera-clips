@@ -76,6 +76,8 @@ export interface RenderJob {
   bitrate?: Bitrate;
   /** Tamaño final si difiere del canvas (p. ej. 720×1280). */
   outSize?: { w: number; h: number };
+  /** Subtítulos: lista ffconcat de PNG con duraciones y su posición en el canvas. */
+  captions?: { list: string; x: number; y: number };
   /** Rutas de los PNG auxiliares, por `AssetSpec.key`. */
   assets: Record<string, string>;
 }
@@ -128,6 +130,7 @@ export function buildFilterGraph(
   fps: number,
   assetInput: (key: string) => number | undefined,
   outSize?: { w: number; h: number },
+  captions?: { input: number; x: number; y: number },
 ): string {
   const W = t.canvas.w;
   const H = t.canvas.h;
@@ -203,6 +206,13 @@ export function buildFilterGraph(
     last = `[ct${i}]`;
   });
 
+  // Subtítulos encima de todo (secuencia de PNG con sus tiempos)
+  if (captions) {
+    f.push(`[${captions.input}:v]format=rgba[cap]`);
+    f.push(`${last}[cap]overlay=${captions.x}:${captions.y}:format=auto:eof_action=pass[ccap]`);
+    last = "[ccap]";
+  }
+
   const scale = outSize && (outSize.w !== W || outSize.h !== H) ? `scale=${outSize.w}:${outSize.h}:flags=lanczos,` : "";
   f.push(`${last}${scale}fps=${fps},format=yuv420p[vout]`);
   return f.join(";\n");
@@ -221,7 +231,12 @@ export function buildRenderArgs(job: RenderJob): string[] {
     args.push("-loop", "1", "-framerate", String(job.fps), "-i", path);
   });
 
-  const graph = buildFilterGraph(job.template, job.crops, job.video, job.fps, (k) => indexOf[k], job.outSize);
+  let captions: { input: number; x: number; y: number } | undefined;
+  if (job.captions) {
+    args.push("-f", "concat", "-safe", "0", "-i", job.captions.list);
+    captions = { input: specs.length + 1, x: job.captions.x, y: job.captions.y };
+  }
+  const graph = buildFilterGraph(job.template, job.crops, job.video, job.fps, (k) => indexOf[k], job.outSize, captions);
   args.push("-filter_complex", graph, "-map", "[vout]");
   if (job.video.hasAudio) args.push("-map", "0:a:0?", "-c:a", "aac", "-b:a", `${job.audioBitrate ?? 192}k`);
   args.push(

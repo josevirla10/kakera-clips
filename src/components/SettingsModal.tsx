@@ -7,14 +7,17 @@ import { buildFileName, useSettings } from "../settings";
 import { AUTO_THEME, resolveTheme, THEMES, themeName, type Theme } from "../themes";
 import { useApp } from "../store";
 import { LogoThumb, pickAndImportLogo } from "./BrandAssets";
+import { DownloadRow, LANGUAGES } from "./SubtitlesPanel";
+import { ENGINE_SIZE, MODEL_SIZE } from "../whisper";
 import { ENCODER_LABEL, refreshEncoders } from "./ExportPanel";
 
-type Tab = "general" | "editor" | "export" | "brand" | "advanced";
+type Tab = "general" | "editor" | "export" | "brand" | "subs" | "advanced";
 const TABS: { id: Tab; icon: string }[] = [
   { id: "general", icon: "⚙" },
   { id: "editor", icon: "▣" },
   { id: "export", icon: "⇪" },
   { id: "brand", icon: "★" },
+  { id: "subs", icon: "CC" },
   { id: "advanced", icon: "⌘" },
 ];
 
@@ -63,6 +66,7 @@ export function SettingsModal() {
           {tab === "editor" && <EditorTab />}
           {tab === "export" && <ExportTab />}
           {tab === "brand" && <BrandTab />}
+          {tab === "subs" && <SubsTab />}
           {tab === "advanced" && <AdvancedTab />}
         </section>
       </div>
@@ -313,6 +317,53 @@ function BrandTab() {
             ＋<span>{t("brand.importImage")}</span>
           </button>
         </div>
+      </Row>
+    </>
+  );
+}
+
+function SubsTab() {
+  const t = useT();
+  const td = useTDynamic();
+  const s = useSettings((x) => x.settings.subtitles);
+  const update = useSettings((x) => x.update);
+  return (
+    <>
+      <h3>{t("settings.tabs.subs")}</h3>
+      <p className="muted note" style={{ marginTop: 0 }}>{t("subs.about")}</p>
+      <Row label={t("subs.engine")} hint={t("subs.engineHint")}>
+        <div className="stack">
+          <div className="segmented">
+            {(["cpu", "cuda"] as const).map((e) => (
+              <button key={e} className={s.engine === e ? "on" : ""} onClick={() => update("subtitles", { engine: e })}>
+                {t(e === "cuda" ? "subs.engineCuda" : "subs.engineCpu")}
+              </button>
+            ))}
+          </div>
+          <DownloadRow id="engine:cpu" label={t("subs.engineCpu")} size={ENGINE_SIZE.cpu} />
+          <DownloadRow id="engine:cuda" label={t("subs.engineCuda")} size={ENGINE_SIZE.cuda} />
+        </div>
+      </Row>
+      <Row label={t("subs.model")} hint={t("subs.modelHint")}>
+        <div className="stack">
+          <div className="segmented">
+            {(["base", "small", "medium"] as const).map((m) => (
+              <button key={m} className={s.model === m ? "on" : ""} onClick={() => update("subtitles", { model: m })}>
+                {td(`subs.model_${m}`, m)}
+              </button>
+            ))}
+          </div>
+          {(["base", "small", "medium"] as const).map((m) => (
+            <DownloadRow key={m} id={`model:${m}`} label={td(`subs.model_${m}`, m)} size={MODEL_SIZE[m]} />
+          ))}
+        </div>
+      </Row>
+      <Row label={t("subs.language")}>
+        <select value={s.language} onChange={(e) => update("subtitles", { language: e.target.value })}>
+          {LANGUAGES.map((l) => (
+            <option key={l} value={l}>{td(`subs.lang_${l}`, l)}</option>
+          ))}
+        </select>
       </Row>
     </>
   );

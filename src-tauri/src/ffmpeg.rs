@@ -34,6 +34,11 @@ fn bin(app: &AppHandle, name: &str) -> PathBuf {
     PathBuf::from(exe_name)
 }
 
+/// Ruta de ffmpeg (la misma que usa el render), para otros módulos.
+pub fn ffmpeg_path(app: &AppHandle) -> PathBuf {
+    bin(app, "ffmpeg")
+}
+
 fn command(path: PathBuf) -> Command {
     #[allow(unused_mut)]
     let mut cmd = Command::new(path);

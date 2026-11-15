@@ -15,6 +15,7 @@ import {
 } from "./core/template/library";
 import { parseMemory, seedCrops, type MemoryFile } from "./core/template/memory";
 import { DEFAULT_CROPS, PRESETS } from "./core/template/presets";
+import type { Word } from "./core/captions";
 import type { NormRect, SourceCrops, SourceRole, Template, VideoInfo } from "./core/template/types";
 import { getSettings } from "./settings";
 
@@ -45,6 +46,12 @@ interface AppState {
   /** Recorte seleccionado en el editor (recibe flechas del teclado). */
   selectedRole: SourceRole | null;
 
+  /** Transcripción del video abierto (tiempos absolutos). */
+  transcript: { language: string; words: Word[]; path: string } | null;
+  /** Mostrar/exportar los subtítulos. */
+  showCaptions: boolean;
+  /** Panel de subtítulos abierto. */
+  subsPanel: boolean;
   /** Título del clip: rellena {title} en los textos de la plantilla. */
   clipTitle: string;
   /** Modo "Editar diseño" sobre el 9:16. */
@@ -121,6 +128,9 @@ export const useApp = create<AppState>((set, get) => ({
   videoEl: null,
   selectedRole: null,
   clipTitle: "",
+  transcript: null,
+  showCaptions: true,
+  subsPanel: false,
   editMode: false,
   selectedLayer: null,
   past: [],
@@ -135,6 +145,7 @@ export const useApp = create<AppState>((set, get) => ({
         videoPath: path,
         videoSrc: src,
         info,
+        transcript: s.transcript?.path === path ? s.transcript : null,
         crops: saved ?? seedCrops(s.crops, findTemplate(s, s.templateId), locks(), info),
         inPoint: 0,
         outPoint: Math.min(info.duration, getSettings().editor.defaultClipLength),

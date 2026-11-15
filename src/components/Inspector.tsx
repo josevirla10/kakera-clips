@@ -334,20 +334,23 @@ function ImageFields({
   );
 }
 
-function TextFields({
-  tpl, layer, patchText, save,
+/** Controles de un texto. `styleOnly` = solo el estilo (para los subtítulos: sin contenido ni borrar). */
+export function TextFields({
+  tpl, layer, patchText, save, styleOnly = false, title,
 }: {
   tpl: Template;
   layer: TextLayer;
   patchText: (patch: Partial<TextLayer>, key: string) => void;
   save: (t: Template, key: string) => void;
+  styleOnly?: boolean;
+  title?: string;
 }) {
   const t = useT();
   const set = useApp((s) => s.set);
   const weights = FONTS.find((f) => f.family === layer.font)?.weights ?? [400, 700, 900];
   return (
-    <Section title={t("text.selected")}>
-      <Field label={t("text.content")} hint={t("text.contentHint")}>
+    <Section title={title ?? t("text.selected")}>
+      {!styleOnly && <Field label={t("text.content")} hint={t("text.contentHint")}>
         <textarea rows={2} value={layer.text} maxLength={500} onChange={(e) => patchText({ text: e.target.value }, "text")} />
         <div className="btn-row">
           {TEXT_VARS.map((v) => (
@@ -356,7 +359,7 @@ function TextFields({
             </button>
           ))}
         </div>
-      </Field>
+      </Field>}
       <Field label={t("text.font")}>
         <select value={layer.font} onChange={(e) => patchText({ font: e.target.value }, "font")} style={{ fontFamily: layer.font }}>
           {FONTS.map((f) => (
@@ -416,15 +419,17 @@ function TextFields({
           {layer.background && <ColorInput value={layer.background.color} onChange={(c) => patchText({ background: { ...layer.background!, color: c } }, "bg-c")} />}
         </div>
       </Field>
-      <button
-        className="small danger-ghost"
-        onClick={() => {
-          save({ ...tpl, texts: tpl.texts.filter((x) => x.id !== layer.id) }, `delete:${Date.now()}`);
-          set({ selectedLayer: null });
-        }}
-      >
-        🗑 {t("text.delete")}
-      </button>
+      {!styleOnly && (
+        <button
+          className="small danger-ghost"
+          onClick={() => {
+            save({ ...tpl, texts: tpl.texts.filter((x) => x.id !== layer.id) }, `delete:${Date.now()}`);
+            set({ selectedLayer: null });
+          }}
+        >
+          🗑 {t("text.delete")}
+        </button>
+      )}
     </Section>
   );
 }
@@ -446,7 +451,7 @@ function BlurFields({ bg, onChange }: { bg: Extract<Background, { type: "blur" }
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="insp-section">
       <h4>{title}</h4>
@@ -455,7 +460,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="insp-field" title={hint}>
       <span>{label}</span>
@@ -464,7 +469,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-function Segmented({ value, options, onChange }: { value: string; options: [string, string][]; onChange: (v: string) => void }) {
+export function Segmented({ value, options, onChange }: { value: string; options: [string, string][]; onChange: (v: string) => void }) {
   return (
     <div className="segmented">
       {options.map(([v, label]) => (
@@ -474,6 +479,6 @@ function Segmented({ value, options, onChange }: { value: string; options: [stri
   );
 }
 
-function ColorInput({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+export function ColorInput({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return <input type="color" className="color" value={value.slice(0, 7)} onChange={(e) => onChange(e.target.value)} />;
 }

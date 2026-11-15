@@ -75,6 +75,17 @@ export const ImageLayer = z.object({
 });
 export type ImageLayer = z.infer<typeof ImageLayer>;
 
+/** Estilo y zona de los subtítulos automáticos (el texto viene de la transcripción). */
+export const Captions = z.object({
+  mode: z.enum(["karaoke", "word", "phrase"]).default("karaoke"),
+  maxWords: z.number().int().min(1).max(8).default(3),
+  /** Color de la palabra que se está diciendo (karaoke / palabra a palabra). */
+  highlight: z.string().default("#ffd60a"),
+  /** Zona y estilo del texto (su campo `text` no se usa). */
+  layer: TextLayer,
+});
+export type Captions = z.infer<typeof Captions>;
+
 export const Template = z.object({
   id: z.string(),
   name: z.string(),
@@ -87,6 +98,8 @@ export const Template = z.object({
   images: z.array(ImageLayer).default([]),
   /** Textos, siempre por encima de todo. */
   texts: z.array(TextLayer).default([]),
+  /** Subtítulos automáticos (opcional; si falta se usa el estilo por defecto). */
+  captions: Captions.optional(),
 });
 export type Template = z.infer<typeof Template>;
 

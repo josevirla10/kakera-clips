@@ -6,6 +6,8 @@ import "./App.css";
 import logo from "./assets/logo.png";
 import { ExportPanel, refreshEncoders } from "./components/ExportPanel";
 import { Inspector } from "./components/Inspector";
+import { SubtitlesPanel } from "./components/SubtitlesPanel";
+import { initWhisper } from "./whisper";
 import { SettingsModal } from "./components/SettingsModal";
 import { PreviewCanvas } from "./components/PreviewCanvas";
 import { SourceView } from "./components/SourceView";
@@ -20,7 +22,7 @@ import { useApp } from "./store";
 const VIDEO_EXT = ["mp4", "mov", "mkv", "webm", "m4v"];
 
 export default function App() {
-  const { loadVideo, info, videoPath, editMode, set } = useApp();
+  const { loadVideo, info, videoPath, editMode, subsPanel, transcript, set } = useApp();
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const t = useT();
@@ -50,6 +52,7 @@ export default function App() {
   // Primero la configuración (incluye la carpeta de FFmpeg), luego detectar encoders.
   useEffect(() => {
     initQueue();
+    initWhisper();
     useSettings.getState().load().then(() => {
       useApp.getState().loadPersisted();
       refreshEncoders();
@@ -91,7 +94,7 @@ export default function App() {
 
       <TemplatePicker />
 
-      <main className={`workspace ${editMode ? "editing" : ""}`}>
+      <main className={`workspace ${editMode || subsPanel ? "editing" : ""}`}>
         <section className="pane">
           <div className="pane-title">{t("panes.original")} <small>{t("panes.originalHint")}</small></div>
           <SourceView />
@@ -99,15 +102,21 @@ export default function App() {
         <section className="pane result">
           <div className="pane-title with-action">
             {t("panes.result")}
-            {!editMode && (
-              <button className="small" onClick={() => set({ editMode: true })} title={t("layout.editTip")}>
-                ✎ {t("layout.edit")}
-              </button>
+            {!editMode && !subsPanel && (
+              <div className="btn-row">
+                <button className={`small ${transcript ? "has-subs" : ""}`} onClick={() => set({ subsPanel: true, editMode: false })} title={t("subs.openTip")}>
+                  CC {t("subs.title")}
+                </button>
+                <button className="small" onClick={() => set({ editMode: true, subsPanel: false })} title={t("layout.editTip")}>
+                  ✎ {t("layout.edit")}
+                </button>
+              </div>
             )}
           </div>
           <div className="result-body">
             <PreviewCanvas />
             {editMode && <Inspector />}
+            {subsPanel && <SubtitlesPanel />}
           </div>
         </section>
       </main>

@@ -1,6 +1,7 @@
 mod assets;
 mod ffmpeg;
 mod settings;
+mod whisper;
 
 use std::sync::Mutex;
 
@@ -11,6 +12,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(ffmpeg::RenderState(Mutex::new(None)))
         .manage(ffmpeg::FfmpegDir(Mutex::new(None)))
+        .manage(whisper::Downloads::default())
         .invoke_handler(tauri::generate_handler![
             ffmpeg::probe_video,
             ffmpeg::detect_encoders,
@@ -32,6 +34,11 @@ pub fn run() {
             assets::read_user_file,
             assets::read_text_file,
             assets::write_text_file,
+            whisper::whisper_status,
+            whisper::whisper_download,
+            whisper::whisper_cancel_download,
+            whisper::whisper_delete,
+            whisper::transcribe,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

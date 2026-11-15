@@ -14,7 +14,8 @@ import {
 } from "../geometry";
 import type { AssetSpec } from "../render/ffmpeg";
 import type { SourceCrops, Template, VideoInfo } from "../template/types";
-import { drawTextLayer, loadTextFont, type TextVars } from "../text";
+import { drawCaption, drawTextLayer, loadTextFont, type TextVars } from "../text";
+import { DEFAULT_CAPTIONS, groupCues, stateAt, type Word } from "../captions";
 import { drawImageLayer, ensureImage, getImage } from "../images";
 
 let blurCanvas: HTMLCanvasElement | null = null;
@@ -168,5 +169,32 @@ export async function renderAssetPng(spec: AssetSpec, vars: TextVars = {}): Prom
   const blob = await new Promise<Blob>((res, rej) =>
     c.toBlob((b) => (b ? res(b) : rej(new Error("toBlob falló"))), "image/png"),
   );
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+/** Subtítulos en el instante `time` (segundos absolutos del video), con el estilo de la plantilla. */
+export function drawCaptionsAt(ctx: CanvasRenderingContext2D, t: Template, words: Word[], time: number) {
+  if (!words.length) return;
+  const cfg = t.captions ?? DEFAULT_CAPTIONS;
+  const cues = groupCues(words, cfg);
+  const st = stateAt(words, cues, time, cfg.mode);
+  if (!st) return;
+  const cue = cues[st.cue];
+  const tokens = words.slice(cue.from, cue.to).map((w) => w.text);
+  drawCaption(ctx, cfg.layer, rectPx(t, cfg.layer.rect), tokens, st.word < 0 ? -1 : st.word - cue.from, cfg.highlight);
+}
+
+/** PNG de un estado de subtítulo (o transparente si `tokens` está vacío) para la exportación. */
+export async function renderCaptionPng(t: Template, w: number, h: number, tokens: string[], active: number): Promise<Uint8Array> {
+  const cfg = t.captions ?? DEFAULT_CAPTIONS;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+  if (tokens.length) {
+    await loadTextFont(cfg.layer);
+    drawCaption(ctx, cfg.layer, { x: 0, y: 0, w, h }, tokens, active, cfg.highlight);
+  }
+  const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("toBlob falló"))), "image/png"));
   return new Uint8Array(await blob.arrayBuffer());
 }

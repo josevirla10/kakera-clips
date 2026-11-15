@@ -100,7 +100,14 @@
     "ffmpeg_missing": "ffmpeg was not found. Install FFmpeg or add it to your PATH.",
     "no_video_stream": "The file has no video track.",
     "probe_failed": "Could not read the video: {detail}",
-    "render_busy": "An export is already running."
+    "render_busy": "An export is already running.",
+    "whisper_missing": "The subtitle engine is missing. Download it in the Subtitles panel.",
+    "model_missing": "The Whisper model is missing. Download it in the Subtitles panel.",
+    "no_audio": "The video has no audio in that range.",
+    "transcribe_failed": "Could not transcribe: {detail}",
+    "download_failed": "The download failed. Check your connection and try again.",
+    "extract_failed": "Could not install the downloaded engine.",
+    "already_downloading": "Already downloading."
   },
   "settings": {
     "title": "Settings",
@@ -114,7 +121,8 @@
       "editor": "Editor",
       "export": "Export",
       "advanced": "Advanced",
-      "brand": "Brand"
+      "brand": "Brand",
+      "subs": "Subtitles"
     },
     "general": {
       "language": "Language",
@@ -299,5 +307,52 @@
       "invalid": "The template is damaged or incomplete.",
       "read_failed": "Could not read the file."
     }
+  },
+  "subs": {
+    "title": "Subtitles",
+    "openTip": "Generate and edit automatic subtitles",
+    "setup": "Setup",
+    "setupHint": "Subtitles are generated on your PC with Whisper, free and offline. You need to download the engine and a model once.",
+    "moreInSettings": "More options in Settings → Subtitles.",
+    "installed": "Installed",
+    "download": "Download",
+    "deleteTip": "Delete to free up space",
+    "engineCpu": "CPU (any PC)",
+    "engineCuda": "NVIDIA (GPU, faster)",
+    "model_base": "Base · fast",
+    "model_small": "Small · recommended",
+    "model_medium": "Medium · most accurate",
+    "generate": "Generate",
+    "language": "Audio language",
+    "generateBtn": "Generate subtitles ({range})",
+    "regenerate": "Generate again",
+    "usingEngine": "Will use: {engine}",
+    "style": "Style",
+    "show": "Show in the clip",
+    "mode": "Mode",
+    "karaoke": "Karaoke",
+    "word": "Word",
+    "phrase": "Phrases",
+    "maxWords": "Words per phrase",
+    "highlight": "Active word color",
+    "moveHint": "Drag the “Subtitles” zone in the 9:16 frame to move or resize it.",
+    "textStyle": "Subtitle text",
+    "transcript": "Transcript ({count} phrases)",
+    "noneInRange": "No phrases in the selected range.",
+    "seek": "Go to this phrase",
+    "deleteCue": "Delete phrase",
+    "zone": "Subtitles",
+    "engine": "Engine",
+    "engineHint": "NVIDIA is much faster if you have an NVIDIA card; otherwise use CPU.",
+    "model": "Model",
+    "modelHint": "Bigger = more accurate but slower. Small is the best balance.",
+    "about": "Local transcription with whisper.cpp (MIT license): free, no accounts and your audio never leaves your PC.",
+    "lang_auto": "Detect automatically",
+    "lang_es": "Spanish",
+    "lang_en": "English",
+    "lang_pt": "Portuguese",
+    "lang_fr": "French",
+    "lang_it": "Italian",
+    "lang_de": "German"
   }
 }

@@ -100,7 +100,14 @@
     "ffmpeg_missing": "No se encontró ffmpeg. Instala FFmpeg o añádelo al PATH.",
     "no_video_stream": "El archivo no tiene pista de video.",
     "probe_failed": "No se pudo leer el video: {detail}",
-    "render_busy": "Ya hay una exportación en curso."
+    "render_busy": "Ya hay una exportación en curso.",
+    "whisper_missing": "Falta el motor de subtítulos. Descárgalo en el panel de Subtítulos.",
+    "model_missing": "Falta el modelo de Whisper. Descárgalo en el panel de Subtítulos.",
+    "no_audio": "El video no tiene audio en ese tramo.",
+    "transcribe_failed": "No se pudo transcribir: {detail}",
+    "download_failed": "La descarga falló. Revisa tu conexión e inténtalo de nuevo.",
+    "extract_failed": "No se pudo instalar el motor descargado.",
+    "already_downloading": "Ya se está descargando."
   },
   "settings": {
     "title": "Configuración",
@@ -114,7 +121,8 @@
       "editor": "Editor",
       "export": "Exportación",
       "advanced": "Avanzado",
-      "brand": "Marca"
+      "brand": "Marca",
+      "subs": "Subtítulos"
     },
     "general": {
       "language": "Idioma",
@@ -299,5 +307,52 @@
       "invalid": "La plantilla está dañada o incompleta.",
       "read_failed": "No se pudo leer el archivo."
     }
+  },
+  "subs": {
+    "title": "Subtítulos",
+    "openTip": "Generar y editar subtítulos automáticos",
+    "setup": "Preparar",
+    "setupHint": "Los subtítulos se generan en tu PC con Whisper, gratis y sin internet. Hace falta descargar una vez el motor y un modelo.",
+    "moreInSettings": "Más opciones en Configuración → Subtítulos.",
+    "installed": "Instalado",
+    "download": "Descargar",
+    "deleteTip": "Borrar para liberar espacio",
+    "engineCpu": "CPU (cualquier PC)",
+    "engineCuda": "NVIDIA (GPU, más rápido)",
+    "model_base": "Base · rápido",
+    "model_small": "Small · recomendado",
+    "model_medium": "Medium · más preciso",
+    "generate": "Generar",
+    "language": "Idioma del audio",
+    "generateBtn": "Generar subtítulos ({range})",
+    "regenerate": "Volver a generar",
+    "usingEngine": "Usará: {engine}",
+    "style": "Estilo",
+    "show": "Mostrar en el clip",
+    "mode": "Modo",
+    "karaoke": "Karaoke",
+    "word": "Palabra",
+    "phrase": "Frases",
+    "maxWords": "Palabras por frase",
+    "highlight": "Color de la palabra activa",
+    "moveHint": "Arrastra la zona «Subtítulos» en el 9:16 para moverla o cambiar su tamaño.",
+    "textStyle": "Texto de los subtítulos",
+    "transcript": "Transcripción ({count} frases)",
+    "noneInRange": "No hay frases en el tramo marcado.",
+    "seek": "Ir a esta frase",
+    "deleteCue": "Borrar frase",
+    "zone": "Subtítulos",
+    "engine": "Motor",
+    "engineHint": "NVIDIA es mucho más rápido si tienes una tarjeta NVIDIA; si no, usa CPU.",
+    "model": "Modelo",
+    "modelHint": "Más grande = más preciso pero más lento. Small es el mejor equilibrio para español.",
+    "about": "Transcripción local con whisper.cpp (licencia MIT): gratis, sin cuentas y sin enviar tu audio a internet.",
+    "lang_auto": "Detectar automáticamente",
+    "lang_es": "Español",
+    "lang_en": "Inglés",
+    "lang_pt": "Portugués",
+    "lang_fr": "Francés",
+    "lang_it": "Italiano",
+    "lang_de": "Alemán"
   }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { rectPx } from "../core/geometry";
-import { drawFrame, drawPlaceholderSlot, getPlaceholderPalette, setPlaceholderPalette } from "../core/preview/draw";
+import { drawCaptionsAt, drawFrame, drawPlaceholderSlot, getPlaceholderPalette, setPlaceholderPalette } from "../core/preview/draw";
 import { drawTextLayer } from "../core/text";
 import { drawImageLayer, getImage } from "../core/images";
 import { useT, type TKey } from "../i18n";
@@ -20,14 +20,15 @@ export function PreviewCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tr = useT();
   const template = useTemplate();
-  const { crops, info, videoEl, editMode, clipTitle, set } = useApp();
+  const { crops, info, videoEl, editMode, clipTitle, set, transcript, showCaptions, subsPanel } = useApp();
+  const captionWords = showCaptions ? transcript?.words ?? null : null;
   const usesTitle = template.texts.some((x) => x.text.includes("{title}"));
   const showSafeZones = useSettings((s) => s.settings.editor.showSafeZones);
   const handle = useSettings((s) => s.settings.brand.handle);
   const update = useSettings((s) => s.update);
   const labels = { camera: tr("roles.camera"), gameplay: tr("roles.gameplay") };
-  const state = useRef({ template, crops, info, videoEl, labels, clipTitle, handle });
-  state.current = { template, crops, info, videoEl, labels, clipTitle, handle };
+  const state = useRef({ template, crops, info, videoEl, labels, clipTitle, handle, captionWords });
+  state.current = { template, crops, info, videoEl, labels, clipTitle, handle, captionWords };
 
   // El relleno de ejemplo usa los colores del tema: se relee cuando cambia el tema.
   useEffect(() => {
@@ -49,7 +50,10 @@ export function PreviewCanvas() {
     let raf = 0;
     const loop = () => {
       const { template, crops, info, videoEl, clipTitle, handle } = state.current;
-      if (info && videoEl) drawFrame(ctx, videoEl, info, template, crops, { title: clipTitle, handle });
+      if (info && videoEl) {
+        drawFrame(ctx, videoEl, info, template, crops, { title: clipTitle, handle });
+        if (state.current.captionWords) drawCaptionsAt(ctx, template, state.current.captionWords, videoEl.currentTime);
+      }
       else {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = getPlaceholderPalette().frame;
@@ -90,7 +94,7 @@ export function PreviewCanvas() {
       <div className="stage">
       <div className="phone">
         <canvas ref={canvasRef} width={540} height={960} />
-        {editMode && <LayoutEditor />}
+        {(editMode || subsPanel) && <LayoutEditor />}
         {showSafeZones && (
           <div className="safe-zones">
             {SAFE_ZONES.map((z) => (

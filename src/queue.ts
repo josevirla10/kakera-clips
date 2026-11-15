@@ -7,7 +7,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { create } from "zustand";
-import { renderAssetPng } from "./core/preview/draw";
+import { renderAssetPng, renderCaptionPng } from "./core/preview/draw";
+import { DEFAULT_CAPTIONS, exportStates, ffconcatList, groupCues, type Word } from "./core/captions";
+import { rectPx } from "./core/geometry";
 import { buildRenderArgs, requiredAssets, type Encoder, type Quality } from "./core/render/ffmpeg";
 import { findPreset, outputSize, presetBitrate } from "./core/render/presets";
 import type { SourceCrops, Template, VideoInfo } from "./core/template/types";
@@ -32,6 +34,8 @@ export interface Job {
   audioBitrate: number;
   /** Variables de texto del clip ({title}). */
   vars: TextVars;
+  /** Palabras de los subtítulos dentro del tramo (tiempos absolutos), si están activados. */
+  captionWords?: Word[];
   status: JobStatus;
   progress: number;
   speed: string;
@@ -113,6 +117,7 @@ async function pump() {
     }
     const preset = findPreset(job.presetId);
     const duration = job.end - job.start;
+    const captions = job.captionWords?.length ? await buildCaptions(job) : undefined;
     const args = buildRenderArgs({
       template: job.template,
       crops: job.crops,
@@ -128,6 +133,7 @@ async function pump() {
       bitrate: presetBitrate(preset, duration, job.video.hasAudio ? job.audioBitrate : 0),
       outSize: outputSize(preset, job.template.canvas),
       assets,
+      captions,
     });
     patch(job.id, { status: "rendering" });
     await invoke("render_clip", { args, duration });
@@ -136,6 +142,35 @@ async function pump() {
     useQueue.setState({ currentId: null });
     pump();
   }
+}
+
+/** Genera los PNG de cada estado de subtítulo y la lista ffconcat con sus duraciones. */
+async function buildCaptions(job: Job) {
+  const words = job.captionWords!;
+  const cfg = job.template.captions ?? DEFAULT_CAPTIONS;
+  const cues = groupCues(words, cfg);
+  const states = exportStates(words, cues, cfg.mode, job.start, job.end);
+  const box = rectPx(job.template, cfg.layer.rect);
+  const files = new Map<string, string>();
+  const items: { file: string; duration: number }[] = [];
+  for (const st of states) {
+    const key = st.state ? `${st.state.cue}-${st.state.word}` : "blank";
+    let file = files.get(key);
+    if (!file) {
+      const cue = st.state ? cues[st.state.cue] : null;
+      const tokens = cue ? words.slice(cue.from, cue.to).map((w) => w.text) : [];
+      const active = st.state && st.state.word >= 0 && cue ? st.state.word - cue.from : -1;
+      const bytes = await renderCaptionPng(job.template, box.w, box.h, tokens, active);
+      file = await invoke<string>("write_temp_file", { name: `${job.id}-cap-${key}.png`, bytes: Array.from(bytes) });
+      files.set(key, file);
+    }
+    items.push({ file, duration: st.end - st.start });
+  }
+  const list = await invoke<string>("write_temp_file", {
+    name: `${job.id}-captions.ffconcat`,
+    bytes: Array.from(new TextEncoder().encode(ffconcatList(items))),
+  });
+  return { list, x: box.x, y: box.y };
 }
 
 let initialized = false;

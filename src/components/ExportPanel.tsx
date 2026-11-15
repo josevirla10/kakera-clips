@@ -3,6 +3,7 @@ import { save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState } from "react";
 import type { Encoder } from "../core/render/ffmpeg";
 import { EXPORT_PRESETS, exceedsDuration, findPreset } from "../core/render/presets";
+import { wordsInRange } from "../core/captions";
 import { isPreset } from "../core/template/library";
 import { useT, useTDynamic } from "../i18n";
 import { isFinished, reservedOutputs, useQueue, type JobDraft } from "../queue";
@@ -75,6 +76,7 @@ export function ExportPanel() {
       quality: settings.quality,
       audioBitrate: settings.audioBitrate,
       vars: { title: s.clipTitle, handle: getSettings().brand.handle },
+      captionWords: s.showCaptions && s.transcript ? wordsInRange(s.transcript.words, s.inPoint, s.outPoint) : undefined,
     };
   };
 

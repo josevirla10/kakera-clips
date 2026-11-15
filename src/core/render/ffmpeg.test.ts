@@ -8,6 +8,8 @@ import { DEFAULT_CROPS, PRESETS } from "../template/presets";
 import { Template } from "../template/types";
 import { buildFilterGraph, buildRenderArgs, requiredAssets } from "./ffmpeg";
 import { findPreset, outputSize, presetBitrate } from "./presets";
+import { writeFileSync } from "node:fs";
+import { ffconcatList } from "../captions";
 
 const VIDEO = { width: 1920, height: 1080, duration: 10, fps: 60, hasAudio: true, codec: "h264" };
 
@@ -127,5 +129,30 @@ describe.skipIf(!hasFfmpeg)("render real con FFmpeg", () => {
     const j = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0",
       "-show_entries", "stream=width,height,r_frame_rate", "-of", "json", output]).toString());
     expect(j.streams[0]).toMatchObject({ width: 720, height: 1280, r_frame_rate: "30/1" });
+  }, 60_000);
+
+  it("subtítulos: secuencia de PNG (ffconcat) aparece y desaparece en su momento", () => {
+    // Estado vacío 0–0.5 s, subtítulo rojo 0.5–1 s, vacío 1–1.5 s
+    const blank = join(dir, "cap-blank.png");
+    const red = join(dir, "cap-red.png");
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black@0.0:s=400x100,format=rgba", "-frames:v", "1", blank]);
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=red:s=400x100,format=rgba", "-frames:v", "1", red]);
+    const list = join(dir, "caps.ffconcat");
+    writeFileSync(list, ffconcatList([{ file: blank, duration: 0.5 }, { file: red, duration: 0.5 }, { file: blank, duration: 0.5 }]));
+    const t = { ...PRESETS[0], background: { type: "color" as const, color: "#000000" } };
+    const output = join(dir, "caps.mp4");
+    const args = buildRenderArgs({
+      template: t, crops: DEFAULT_CROPS, video: VIDEO, input, output,
+      start: 0, end: 1.5, fps: 30, encoder: "libx264", assets: {},
+      captions: { list, x: 340, y: 900 },
+    });
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args]);
+    // Color medio del recuadro del subtítulo en 0.25 s, 0.75 s y 1.25 s
+    const redAt = (time: number) => {
+      const out = execFileSync("ffmpeg", ["-loglevel", "error", "-ss", String(time), "-i", output, "-frames:v", "1",
+        "-vf", "crop=200:50:440:925,scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]);
+      return out[0] > 180 && out[1] < 80 && out[2] < 80;
+    };
+    expect([redAt(0.25), redAt(0.75), redAt(1.25)]).toEqual([false, true, false]);
   }, 60_000);
 });

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Handle } from "../core/crop";
 import { moveSlot, resizeSlot, snapTargets, type Guides } from "../core/layout";
 import type { NormRect, Template } from "../core/template/types";
+import { DEFAULT_CAPTIONS } from "../core/captions";
 import { useT } from "../i18n";
 import { useSettings } from "../settings";
 import { useApp, useTemplate } from "../store";
@@ -13,14 +14,21 @@ const SNAP_PX = 8;
 /** Capa editable: un espacio de video o un texto. Ambos se mueven igual (por su rectángulo). */
 interface Layer {
   id: string;
-  kind: "slot" | "text" | "image";
+  kind: "slot" | "text" | "image" | "captions";
   rect: NormRect;
   label: string;
   className: string;
 }
 
 /** Cambia el rectángulo de una capa (espacio o texto) en una copia de la plantilla. */
+/** Id reservado para la zona de subtítulos en el editor. */
+export const CAPTIONS_ID = "__captions";
+
 export function withLayerRect(tpl: Template, id: string, rect: NormRect): Template {
+  if (id === CAPTIONS_ID) {
+    const cfg = tpl.captions ?? DEFAULT_CAPTIONS;
+    return { ...tpl, captions: { ...cfg, layer: { ...cfg.layer, rect } } };
+  }
   if (tpl.slots.some((s) => s.id === id)) return { ...tpl, slots: tpl.slots.map((s) => (s.id === id ? { ...s, rect } : s)) };
   if (tpl.images.some((s) => s.id === id)) return { ...tpl, images: tpl.images.map((s) => (s.id === id ? { ...s, rect } : s)) };
   return { ...tpl, texts: tpl.texts.map((x) => (x.id === id ? { ...x, rect } : x)) };
@@ -36,7 +44,8 @@ export function withoutLayer(tpl: Template, id: string): Template | null {
 export function LayoutEditor() {
   const t = useT();
   const template = useTemplate();
-  const { selectedLayer, set, updateTemplate, undo, redo } = useApp();
+  const { selectedLayer, set, updateTemplate, undo, redo, subsPanel, transcript } = useApp();
+  const captionsRect = (template.captions ?? DEFAULT_CAPTIONS).layer.rect;
   const snap = useSettings((s) => s.settings.editor.snap);
   const layerRef = useRef<HTMLDivElement>(null);
   const [guides, setGuides] = useState<Guides>(NO_GUIDES);
@@ -45,6 +54,8 @@ export function LayoutEditor() {
     ...template.slots.map((s) => ({ id: s.id, kind: "slot" as const, rect: s.rect, label: t(`roles.${s.role}`), className: `role-${s.role}` })),
     ...template.images.map((x) => ({ id: x.id, kind: "image" as const, rect: x.rect, label: t("brand.logo"), className: "role-image" })),
     ...template.texts.map((x) => ({ id: x.id, kind: "text" as const, rect: x.rect, label: t("text.layer"), className: "role-text" })),
+    // La zona de subtítulos se muestra con el panel abierto o si ya hay transcripción
+    ...(subsPanel || transcript ? [{ id: CAPTIONS_ID, kind: "captions" as const, rect: captionsRect, label: t("subs.zone"), className: "role-captions" }] : []),
   ];
 
   const startDrag = (layer: Layer, handle: Handle | "move") => (e: React.PointerEvent) => {
@@ -96,14 +107,17 @@ export function LayoutEditor() {
       const st = useApp.getState();
       const tpl = st.templates.find((x) => x.id === st.templateId);
       const id = st.selectedLayer;
-      const rect = [...(tpl?.slots ?? []), ...(tpl?.images ?? []), ...(tpl?.texts ?? [])].find((l) => l.id === id)?.rect;
+      const rect =
+        id === CAPTIONS_ID
+          ? (tpl?.captions ?? DEFAULT_CAPTIONS).layer.rect
+          : [...(tpl?.slots ?? []), ...(tpl?.images ?? []), ...(tpl?.texts ?? [])].find((l) => l.id === id)?.rect;
       if (!tpl || !id || !rect) return;
       if (e.key === "Escape") {
         e.stopImmediatePropagation();
         set({ selectedLayer: null });
         return;
       }
-      if (e.key === "Delete" || e.key === "Backspace") {
+      if ((e.key === "Delete" || e.key === "Backspace") && id !== CAPTIONS_ID) {
         const next = withoutLayer(tpl, id);
         if (!next) return;
         e.preventDefault();
