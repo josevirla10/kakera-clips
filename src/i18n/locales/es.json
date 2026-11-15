@@ -108,7 +108,8 @@
     "download_failed": "La descarga falló. Revisa tu conexión e inténtalo de nuevo.",
     "extract_failed": "No se pudo instalar el motor descargado.",
     "already_downloading": "Ya se está descargando.",
-    "proxy_failed": "No se pudo crear la vista previa compatible."
+    "proxy_failed": "No se pudo crear la vista previa compatible.",
+    "nothing_to_export": "No queda nada que exportar: todos los tramos están quitados."
   },
   "settings": {
     "title": "Configuración",
@@ -376,7 +377,11 @@
     "noZoom": "Sin zoom",
     "zoomAmount": "Acercamiento",
     "zoomHint": "Al empezar el tramo se acerca suavemente y se queda así hasta el siguiente corte.",
-    "delete": "Quitar este corte"
+    "delete": "Quitar este corte",
+    "remove": "Quitar este tramo del video",
+    "removedLabel": "quitado",
+    "finalTip": "Duración final sin los tramos quitados (el clip marcado dura {total} s)",
+    "nothingLeft": "Todos los tramos están quitados: no queda nada que exportar."
   },
   "detect": {
     "button": "Detectar",
@@ -406,5 +411,25 @@
     "delete": "Quitar banner de redes",
     "handles": "Tus redes",
     "handlesHint": "Escribe tu usuario tal como quieres que aparezca. Se usa en los banners «＋ Redes»; las vacías no se muestran."
+  },
+  "silence": {
+    "title": "Quitar silencios",
+    "hint": "Corta las partes donde nadie habla, usando los tiempos de la transcripción. Puedes deshacerlo cuando quieras.",
+    "minGap": "Silencio mínimo a quitar",
+    "pad": "Margen junto a la voz",
+    "padHint": "Tiempo que se conserva antes y después de hablar para que no suene cortado",
+    "preview": "Se quitarán {count} silencios (−{secs} s)",
+    "none": "No hay silencios tan largos en el clip.",
+    "apply": "Quitar {count} silencios",
+    "restore": "Restaurar silencios",
+    "applied": "Silencios quitados: el clip queda en {len} s."
+  },
+  "layout2": {
+    "resizeTip": "Arrastra para cambiar el tamaño · doble clic para volver al automático",
+    "uiScale": "Tamaño de la interfaz",
+    "uiScaleHint": "Agranda o reduce toda la app (útil en pantallas 1440p o 4K). Atajos: Ctrl + / Ctrl − / Ctrl 0.",
+    "panels": "Tamaño de los paneles",
+    "panelsHint": "Arrastra los bordes entre paneles para ajustarlos; doble clic en un borde lo devuelve a su tamaño.",
+    "resetPanels": "Restablecer paneles"
   }
 }

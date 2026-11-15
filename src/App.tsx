@@ -7,6 +7,7 @@ import logo from "./assets/logo.png";
 import { ExportPanel, refreshEncoders } from "./components/ExportPanel";
 import { Inspector } from "./components/Inspector";
 import { SubtitlesPanel } from "./components/SubtitlesPanel";
+import { Splitter } from "./components/Splitter";
 import { initWhisper } from "./whisper";
 import { initProxy } from "./proxy";
 import { SettingsModal } from "./components/SettingsModal";
@@ -29,6 +30,11 @@ export default function App() {
   const t = useT();
   const td = useTDynamic();
   const openSettings = useSettings((s) => s.setOpen);
+  const layout = useSettings((s) => s.settings.layout);
+  const updateSettings = useSettings((s) => s.update);
+  const sidePanel = editMode || subsPanel;
+  const setLayout = (patch: Partial<typeof layout>) => updateSettings("layout", patch);
+  const width = (sel: string) => document.querySelector(sel)?.getBoundingClientRect().width ?? 0;
   /** Errores del backend llegan como "codigo" o "codigo:detalle". */
   const errorText = (raw: string) => {
     const [code, ...rest] = raw.split(":");
@@ -75,7 +81,13 @@ export default function App() {
   }, []);
 
   return (
-    <div className={`app ${dragging ? "dragging" : ""}`}>
+    <div
+      className={`app ${dragging ? "dragging" : ""}`}
+      style={{
+        ["--side-w" as string]: layout.sideW ? `${layout.sideW}px` : undefined,
+        ["--timeline-h" as string]: layout.timelineH ? `${layout.timelineH}px` : undefined,
+      }}
+    >
       <header className="topbar">
         <div className="brand">
           <img className="logo" src={logo} alt="" /> Kakera <b>Clips</b>
@@ -94,14 +106,38 @@ export default function App() {
         </button>
       </header>
 
-      <TemplatePicker />
+      <div className="side-wrap">
+        <TemplatePicker />
+        <Splitter
+          axis="x"
+          current={() => width(".templates")}
+          min={180}
+          max={() => 480}
+          onChange={(px) => setLayout({ sideW: px })}
+          onReset={() => setLayout({ sideW: null })}
+          title={t("layout2.resizeTip")}
+        />
+      </div>
 
-      <main className={`workspace ${editMode || subsPanel ? "editing" : ""}`}>
+      <main
+        className={`workspace ${sidePanel ? "editing" : ""}`}
+        style={layout.resultW ? { gridTemplateColumns: `minmax(0, 1fr) ${layout.resultW + (sidePanel ? 284 : 0)}px` } : undefined}
+      >
         <section className="pane">
           <div className="pane-title">{t("panes.original")} <small>{t("panes.originalHint")}</small></div>
           <SourceView />
         </section>
         <section className="pane result">
+          <Splitter
+            axis="x"
+            invert
+            current={() => width(".pane.result") - (sidePanel ? 284 : 0)}
+            min={300}
+            max={() => window.innerWidth - width(".templates") - 420 - (sidePanel ? 284 : 0)}
+            onChange={(px) => setLayout({ resultW: px })}
+            onReset={() => setLayout({ resultW: null })}
+            title={t("layout2.resizeTip")}
+          />
           <div className="pane-title with-action">
             {t("panes.result")}
             {!editMode && !subsPanel && (
@@ -123,7 +159,19 @@ export default function App() {
         </section>
       </main>
 
-      <Timeline />
+      <div className="timeline-wrap">
+        <Splitter
+          axis="y"
+          invert
+          current={() => document.querySelector(".timeline")?.getBoundingClientRect().height ?? 104}
+          min={96}
+          max={() => Math.round(window.innerHeight * 0.45)}
+          onChange={(px) => setLayout({ timelineH: px })}
+          onReset={() => setLayout({ timelineH: null })}
+          title={t("layout2.resizeTip")}
+        />
+        <Timeline />
+      </div>
       {dragging && <div className="drop-hint">{t("app.dropHint")}</div>}
       <SettingsModal />
     </div>

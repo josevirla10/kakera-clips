@@ -35,6 +35,16 @@ window.addEventListener(
     const reload = e.key === "F5" || (e.ctrlKey && k === "r");
     const browserOnly = (e.ctrlKey && (k === "p" || k === "u" || k === "f" || k === "g" || k === "j")) || (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) || e.key === "BrowserBack";
     if ((reload && import.meta.env.PROD) || browserOnly) e.preventDefault();
+    // Tamaño de la interfaz: Ctrl + / Ctrl - / Ctrl 0
+    if (e.ctrlKey && (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "0")) {
+      e.preventDefault();
+      import("./settings").then(({ useSettings, UI_SCALES }) => {
+        const cur = useSettings.getState().settings.general.uiScale;
+        const i = UI_SCALES.findIndex((k) => Math.abs(k - cur) < 0.001);
+        const next = e.key === "0" ? 1 : UI_SCALES[Math.min(UI_SCALES.length - 1, Math.max(0, (i < 0 ? 1 : i) + (e.key === "-" ? -1 : 1)))];
+        useSettings.getState().update("general", { uiScale: next });
+      });
+    }
   },
   true,
 );

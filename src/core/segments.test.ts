@@ -19,7 +19,7 @@ describe("buildSegments", () => {
     expect(segs[1].zoom).toEqual({ role: "camera", factor: 1.5 });
   });
   it("ignora cortes fuera del clip o pegados a los bordes", () => {
-    const segs = buildSegments([cut("x", 5, "b"), cut("y", 10.1, "b"), cut("z", 39.9, "b"), cut("w", 50, "b")], { templateId: "a" }, 10, 40);
+    const segs = buildSegments([cut("x", 5, "b"), cut("y", 10.05, "b"), cut("z", 39.95, "b"), cut("w", 50, "b")], { templateId: "a" }, 10, 40);
     expect(segs).toHaveLength(1);
   });
   it("segmentAt encuentra el tramo", () => {
@@ -45,5 +45,56 @@ describe("zoom", () => {
   });
   it("zoomRect acerca alrededor del centro", () => {
     expect(zoomRect({ x: 0, y: 0, w: 100, h: 50 }, 2)).toEqual({ x: 25, y: 12.5, w: 50, h: 25 });
+  });
+});
+
+import { audioJoinFilter, keptDuration, silenceRanges, skipRemoved, snapToFrame } from "./segments";
+
+describe("quitar tramos", () => {
+  const segs = buildSegments(
+    [cut("a", 15, "t"), { ...cut("b", 20, "t"), removed: true }, cut("c", 25, "t")],
+    { templateId: "t", removed: false },
+    10,
+    40,
+  );
+  it("marca el tramo quitado y calcula la duración final", () => {
+    expect(segs.map((s) => !!s.removed)).toEqual([false, false, true, false]);
+    expect(keptDuration(segs)).toBe(25); // 30 s − 5 s quitados
+  });
+  it("al reproducir salta los tramos quitados", () => {
+    expect(skipRemoved(segs, 18)).toBe(18);
+    expect(skipRemoved(segs, 22)).toBe(25);
+    const tail = buildSegments([{ ...cut("z", 30, "t"), removed: true }], { templateId: "t" }, 10, 40);
+    expect(skipRemoved(tail, 35)).toBeNull();
+  });
+  it("el tramo inicial también se puede quitar", () => {
+    const s = buildSegments([cut("a", 15, "t")], { templateId: "t", removed: true }, 10, 40);
+    expect(keptDuration(s)).toBe(25);
+  });
+});
+
+describe("silenceRanges", () => {
+  const w = (start: number, end: number) => ({ start, end });
+  it("encuentra los silencios largos, con margen junto a la voz", () => {
+    const words = [w(10.5, 11), w(11.1, 11.6), w(14, 14.4), w(14.5, 15)];
+    const r = silenceRanges(words, 10, 18, 0.8, 0.15);
+    // inicio (10–10.5) es corto → no; 11.6–14 → sí con margen; final 15–18 → sí hasta el borde
+    expect(r).toEqual([{ start: 11.75, end: 13.85 }, { start: 15.15, end: 18 }]);
+  });
+  it("sin transcripción no propone nada", () => {
+    expect(silenceRanges([], 0, 10, 0.5, 0.1)).toEqual([]);
+  });
+});
+
+describe("unión de audio", () => {
+  it("snapToFrame alinea a fotogramas del clip", () => {
+    expect(snapToFrame(10.0451, 10, 30)).toBeCloseTo(10 + 1 / 30, 6);
+  });
+  it("filtro con asplit, atrim relativo al clip, fundidos y concat", () => {
+    const f = audioJoinFilter([{ start: 10, end: 12 }, { start: 15, end: 16 }], 10);
+    expect(f).toContain("asplit=2[as0][as1]");
+    expect(f).toContain("atrim=start=0.0000:end=2.0000");
+    expect(f).toContain("atrim=start=5.0000:end=6.0000");
+    expect(f).toContain("concat=n=2:v=0:a=1[aout]");
   });
 });

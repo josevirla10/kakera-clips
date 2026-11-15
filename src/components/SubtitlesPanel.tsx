@@ -3,7 +3,8 @@ import { DEFAULT_CAPTIONS, cueText, groupCues, replaceCueText, type CaptionMode 
 import type { Captions, TextLayer } from "../core/template/types";
 import { useT, useTDynamic } from "../i18n";
 import { useSettings } from "../settings";
-import { fmtTime, useApp, useTemplate } from "../store";
+import { fmtTime, segmentsOf, useApp, useTemplate } from "../store";
+import { keptDuration, silenceRanges } from "../core/segments";
 import { ENGINE_SIZE, MODEL_SIZE, useWhisper, type EngineId, type ModelId } from "../whisper";
 import { ColorInput, Field, Section, Segmented, TextFields } from "./Inspector";
 
@@ -134,6 +135,7 @@ export function SubtitlesPanel() {
             )}
             <small className="muted">{t("subs.moveHint")}</small>
           </Section>
+          <SilenceSection />
           <TextFields tpl={tpl} layer={cfg.layer} patchText={patchLayer} save={updateTemplate} styleOnly title={t("subs.textStyle")} />
           <Section title={t("subs.transcript", { count: visible.length })}>
             <div className="cue-list">
@@ -152,6 +154,46 @@ export function SubtitlesPanel() {
         </>
       )}
     </aside>
+  );
+}
+
+/** Quitar silencios: propone cortar donde nadie habla, usando los tiempos de la transcripción. */
+function SilenceSection() {
+  const t = useT();
+  const s = useApp();
+  const [minGap, setMinGap] = useState(0.8);
+  const [pad, setPad] = useState(0.15);
+  const words = s.transcript?.words ?? [];
+  const ranges = silenceRanges(words, s.inPoint, s.outPoint, minGap, pad);
+  const removeSecs = ranges.reduce((n, r) => n + (r.end - r.start), 0);
+  const hasAuto = s.cuts.some((c) => c.auto) || s.baseRemovedAuto;
+  const finalLen = keptDuration(segmentsOf(s));
+  return (
+    <Section title={t("silence.title")}>
+      <p className="insp-hint">{t("silence.hint")}</p>
+      <Field label={t("silence.minGap")}>
+        <div className="inline">
+          <input type="range" min={0.3} max={2} step={0.1} value={minGap} onChange={(e) => setMinGap(Number(e.target.value))} />
+          <b className="num">{minGap.toFixed(1)} s</b>
+        </div>
+      </Field>
+      <Field label={t("silence.pad")} hint={t("silence.padHint")}>
+        <div className="inline">
+          <input type="range" min={0} max={0.4} step={0.05} value={pad} onChange={(e) => setPad(Number(e.target.value))} />
+          <b className="num">{pad.toFixed(2)} s</b>
+        </div>
+      </Field>
+      <small className="muted">
+        {ranges.length ? t("silence.preview", { count: ranges.length, secs: removeSecs.toFixed(1) }) : t("silence.none")}
+      </small>
+      <div className="btn-row">
+        <button className="small primary" disabled={!ranges.length} onClick={() => s.applySilences(ranges)}>
+          ✂ {t("silence.apply", { count: ranges.length })}
+        </button>
+        {hasAuto && <button className="small" onClick={() => s.restoreSilences()}>↺ {t("silence.restore")}</button>}
+      </div>
+      {hasAuto && <small className="ok">{t("silence.applied", { len: finalLen.toFixed(1) })}</small>}
+    </Section>
   );
 }
 

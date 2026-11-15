@@ -61,6 +61,10 @@ interface AppState {
   baseTemplateId: string | null;
   /** Zoom de énfasis del tramo inicial. */
   baseZoom?: Zoom;
+  /** El tramo inicial no sale en el video. */
+  baseRemoved: boolean;
+  /** baseRemoved lo puso "Quitar silencios" (se deshace con "Restaurar"). */
+  baseRemovedAuto: boolean;
   /** Modo "Editar diseño" sobre el 9:16. */
   editMode: boolean;
   selectedLayer: string | null;
@@ -95,6 +99,12 @@ interface AppState {
   updateCut: (id: string, patch: Partial<Cut>) => void;
   removeCut: (id: string) => void;
   setBaseZoom: (zoom: Zoom | undefined) => void;
+  /** Quitar o recuperar un tramo (cutId null = tramo inicial). */
+  setRemoved: (cutId: string | null, removed: boolean) => void;
+  /** Quita los silencios dados (sustituye a los de una aplicación anterior). */
+  applySilences: (ranges: { start: number; end: number }[]) => void;
+  /** Deshace "Quitar silencios". */
+  restoreSilences: () => void;
   /** Elegir plantilla desde la lista: se asigna al tramo donde está el cabezal. */
   assignTemplate: (id: string) => void;
   /** Añade una plantilla (p. ej. importada de .kclip) como propia, con id nuevo, y la activa. */
@@ -145,6 +155,8 @@ export const useApp = create<AppState>((set, get) => ({
   cuts: [],
   baseTemplateId: null,
   baseZoom: undefined,
+  baseRemoved: false,
+  baseRemovedAuto: false,
   transcript: null,
   showCaptions: true,
   subsPanel: false,
@@ -166,6 +178,8 @@ export const useApp = create<AppState>((set, get) => ({
         cuts: [],
         baseTemplateId: null,
         baseZoom: undefined,
+        baseRemoved: false,
+        baseRemovedAuto: false,
         crops: saved ?? seedCrops(s.crops, findTemplate(s, s.templateId), locks(), info),
         inPoint: 0,
         outPoint: Math.min(info.duration, getSettings().editor.defaultClipLength),
@@ -278,6 +292,46 @@ export const useApp = create<AppState>((set, get) => ({
       return { cuts, baseTemplateId: cuts.length ? s.baseTemplateId : null };
     }),
   setBaseZoom: (baseZoom) => set({ baseZoom }),
+  setRemoved: (cutId, removed) =>
+    set((s) =>
+      cutId ? { cuts: s.cuts.map((c) => (c.id === cutId ? { ...c, removed } : c)) } : { baseRemoved: removed, baseRemovedAuto: false },
+    ),
+  applySilences: (ranges) =>
+    set((s) => {
+      const manual = s.cuts.filter((c) => !c.auto);
+      const baseRemoved = s.baseRemovedAuto ? false : s.baseRemoved;
+      const base = s.baseTemplateId ?? s.templateId;
+      const segs = buildSegments(manual, { templateId: base, zoom: s.baseZoom, removed: baseRemoved }, s.inPoint, s.outPoint);
+      const at = (t: number) => segs[segmentAt(segs, t)];
+      const added: Cut[] = [];
+      let leading = false;
+      ranges.forEach((r, i) => {
+        if (r.start <= s.inPoint + 0.01) leading = true;
+        else added.push({ id: `sil-${Date.now()}-${i}a`, time: r.start, templateId: at(r.start).templateId, removed: true, auto: true });
+        // Al acabar el silencio se vuelve al tramo que había (misma plantilla, zoom y estado)
+        if (r.end < s.outPoint - 0.01) {
+          const back = at(r.end);
+          added.push({ id: `sil-${Date.now()}-${i}b`, time: r.end, templateId: back.templateId, zoom: back.zoom, removed: back.removed, auto: true });
+        }
+      });
+      const cuts = [...manual, ...added].sort((a, b) => a.time - b.time);
+      return {
+        cuts,
+        baseTemplateId: cuts.length ? base : null,
+        baseRemoved: leading || baseRemoved,
+        baseRemovedAuto: leading && !baseRemoved,
+      };
+    }),
+  restoreSilences: () =>
+    set((s) => {
+      const cuts = s.cuts.filter((c) => !c.auto);
+      return {
+        cuts,
+        baseTemplateId: cuts.length ? s.baseTemplateId : null,
+        baseRemoved: s.baseRemovedAuto ? false : s.baseRemoved,
+        baseRemovedAuto: false,
+      };
+    }),
   assignTemplate: (id) => {
     const s = get();
     if (s.cuts.length) {
@@ -319,8 +373,8 @@ export const useApp = create<AppState>((set, get) => ({
 }));
 
 /** Tramos del clip actual según los cortes. */
-export function segmentsOf(s: Pick<AppState, "cuts" | "baseTemplateId" | "templateId" | "baseZoom" | "inPoint" | "outPoint">): Segment[] {
-  return buildSegments(s.cuts, { templateId: s.baseTemplateId ?? s.templateId, zoom: s.baseZoom }, s.inPoint, s.outPoint);
+export function segmentsOf(s: Pick<AppState, "cuts" | "baseTemplateId" | "templateId" | "baseZoom" | "baseRemoved" | "inPoint" | "outPoint">): Segment[] {
+  return buildSegments(s.cuts, { templateId: s.baseTemplateId ?? s.templateId, zoom: s.baseZoom, removed: s.baseRemoved }, s.inPoint, s.outPoint);
 }
 
 export const useTemplate = () =>
@@ -348,7 +402,7 @@ persistOnChange((s) => s.library, "save_templates");
 
 // Con cortes, la plantilla activa sigue al cabezal: al pasar a otro tramo se cambia sola.
 useApp.subscribe((s, prev) => {
-  if (!s.cuts.length || (s.currentTime === prev.currentTime && s.cuts === prev.cuts)) return;
+  if ((!s.cuts.length && !s.baseRemoved) || (s.currentTime === prev.currentTime && s.cuts === prev.cuts)) return;
   const segs = segmentsOf(s);
   const want = segs[segmentAt(segs, s.currentTime)].templateId;
   if (want !== s.templateId && s.templates.some((t) => t.id === want)) s.setTemplate(want);

@@ -13,7 +13,8 @@ import {
 } from "../core/timeline";
 import { useT } from "../i18n";
 import { useSettings } from "../settings";
-import { fmtTime, useApp } from "../store";
+import { fmtTime, segmentsOf, useApp } from "../store";
+import { keptDuration } from "../core/segments";
 import { SegmentStrip } from "./SegmentStrip";
 
 type DragKind = "move" | "start" | "end" | "scrub" | "pan";
@@ -142,6 +143,9 @@ export function Timeline() {
   const { marks } = ticks(view, 10);
   const zoomed = duration > 0 && span < duration - 0.01;
   const clipLen = outPoint - inPoint;
+  const segs = segmentsOf(useApp.getState());
+  const removedSegs = segs.filter((x) => x.removed);
+  const finalLen = removedSegs.length ? keptDuration(segs) : clipLen;
 
   return (
     <footer className="timeline">
@@ -171,12 +175,17 @@ export function Timeline() {
               <i className="edge start" onPointerDown={startDrag("start")}>
                 {(drag === "start" || drag === "move") && <em>{fmtTime(inPoint)}</em>}
               </i>
-              <span className="range-len">{clipLen.toFixed(1)} s</span>
+              <span className="range-len" title={removedSegs.length ? t("cuts.finalTip", { total: clipLen.toFixed(1) }) : undefined}>
+                {finalLen.toFixed(1)} s{removedSegs.length ? " ✂" : ""}
+              </span>
               <i className="edge end" onPointerDown={startDrag("end")}>
                 {(drag === "end" || drag === "move") && <em>{fmtTime(outPoint)}</em>}
               </i>
             </div>
           )}
+          {removedSegs.map((x) => (
+            <div key={`rm-${x.start}`} className="removed-zone" style={{ left: `${pct(x.start)}%`, width: `${((x.end - x.start) / span) * 100}%` }} />
+          ))}
           <div className="playhead" style={{ left: `${pct(currentTime)}%` }} />
         </div>
 

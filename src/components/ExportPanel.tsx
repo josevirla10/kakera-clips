@@ -10,6 +10,7 @@ import { useT, useTDynamic } from "../i18n";
 import { isFinished, reservedOutputs, useQueue, type JobDraft } from "../queue";
 import { buildFileName, getSettings, useSettings } from "../settings";
 import { fmtTime, segmentsOf, useApp, useTemplate } from "../store";
+import { keptDuration, keptSegments } from "../core/segments";
 import { seedCrops } from "../core/template/memory";
 import { QueuePanel } from "./QueuePanel";
 
@@ -37,7 +38,7 @@ export function ExportPanel() {
   const t = useT();
   const td = useTDynamic();
   const template = useTemplate();
-  const { info, videoPath, inPoint, outPoint } = useApp();
+  const { info, videoPath } = useApp();
   const exp = useSettings((s) => s.settings.export);
   const update = useSettings((s) => s.update);
   const { jobs, currentId, open, setOpen, add } = useQueue();
@@ -45,7 +46,9 @@ export function ExportPanel() {
   const [picked, setPicked] = useState<string[]>([]);
   const menuRef = useRef<HTMLDivElement>(null);
   const preset = findPreset(exp.preset);
-  const duration = outPoint - inPoint;
+  const allSegs = segmentsOf(useApp.getState());
+  const duration = keptDuration(allSegs);
+  const nothingLeft = allSegs.every((x) => x.removed);
   const tooLong = exceedsDuration(preset, duration);
   const pending = jobs.filter((j) => !isFinished(j)).length;
   const current = jobs.find((j) => j.id === currentId);
@@ -89,8 +92,9 @@ export function ExportPanel() {
   /** Tramos con su plantilla, recortes y zoom (solo si hay cortes o zoom). */
   const jobSegments = () => {
     const s = useApp.getState();
-    const segs = segmentsOf(s);
-    if (segs.length === 1 && !segs[0].zoom) return undefined;
+    const all = segmentsOf(s);
+    const segs = keptSegments(all);
+    if (all.length === 1 && !all[0].zoom && !all[0].removed) return undefined;
     return segs.map((seg) => {
       const tpl = s.templates.find((x) => x.id === seg.templateId) ?? template;
       const crops =
@@ -152,7 +156,7 @@ export function ExportPanel() {
           ⚠ {t("export.tooLong", { max: fmtMax(preset.maxDuration!) })}
         </span>
       )}
-      <button className="primary" disabled={!info} onClick={exportNow}>{t("export.export")}</button>
+      <button className="primary" disabled={!info || nothingLeft} onClick={exportNow} title={nothingLeft ? t("cuts.nothingLeft") : undefined}>{t("export.export")}</button>
 
       <div className="menu-anchor" ref={menuRef}>
         <button

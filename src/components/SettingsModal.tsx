@@ -3,7 +3,7 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Encoder, Quality } from "../core/render/ffmpeg";
 import { LOCALES, useI18n, useT, useTDynamic } from "../i18n";
-import { buildFileName, useSettings } from "../settings";
+import { buildFileName, UI_SCALES, useSettings } from "../settings";
 import { AUTO_THEME, resolveTheme, THEMES, themeName, type Theme } from "../themes";
 import { useApp } from "../store";
 import { LogoThumb, pickAndImportLogo } from "./BrandAssets";
@@ -131,6 +131,20 @@ function GeneralTab() {
             <option key={l.code} value={l.code}>{l.flag} {l.name}</option>
           ))}
         </select>
+      </Row>
+      <Row label={t("layout2.uiScale")} hint={t("layout2.uiScaleHint")}>
+        <div className="segmented">
+          {UI_SCALES.map((k) => (
+            <button key={k} className={Math.abs(g.uiScale - k) < 0.001 ? "on" : ""} onClick={() => update("general", { uiScale: k })}>
+              {Math.round(k * 100)}%
+            </button>
+          ))}
+        </div>
+      </Row>
+      <Row label={t("layout2.panels")} hint={t("layout2.panelsHint")}>
+        <button className="small" onClick={() => update("layout", { sideW: null, resultW: null, timelineH: null })}>
+          ↺ {t("layout2.resetPanels")}
+        </button>
       </Row>
       <Row label={t("settings.general.theme")} hint={t("settings.general.themeHint")} stacked>
         <div className="themes-grid">

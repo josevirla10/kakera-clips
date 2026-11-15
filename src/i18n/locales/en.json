@@ -108,7 +108,8 @@
     "download_failed": "The download failed. Check your connection and try again.",
     "extract_failed": "Could not install the downloaded engine.",
     "already_downloading": "Already downloading.",
-    "proxy_failed": "Could not create the compatible preview."
+    "proxy_failed": "Could not create the compatible preview.",
+    "nothing_to_export": "Nothing left to export: every segment is removed."
   },
   "settings": {
     "title": "Settings",
@@ -376,7 +377,11 @@
     "noZoom": "No zoom",
     "zoomAmount": "Amount",
     "zoomHint": "When the segment starts it smoothly zooms in and stays until the next cut.",
-    "delete": "Remove this cut"
+    "delete": "Remove this cut",
+    "remove": "Remove this segment from the video",
+    "removedLabel": "removed",
+    "finalTip": "Final length without removed segments (the marked clip is {total} s)",
+    "nothingLeft": "Every segment is removed: there's nothing left to export."
   },
   "detect": {
     "button": "Detect",
@@ -406,5 +411,25 @@
     "delete": "Remove social banner",
     "handles": "Your socials",
     "handlesHint": "Type your username exactly as it should appear. Used by “＋ Socials” banners; empty ones are hidden."
+  },
+  "silence": {
+    "title": "Remove silences",
+    "hint": "Cuts the parts where nobody is talking, using the transcript timings. You can undo it any time.",
+    "minGap": "Minimum silence to remove",
+    "pad": "Margin around speech",
+    "padHint": "Time kept before and after speaking so it doesn't sound chopped",
+    "preview": "{count} silences will be removed (−{secs} s)",
+    "none": "No silences that long in the clip.",
+    "apply": "Remove {count} silences",
+    "restore": "Restore silences",
+    "applied": "Silences removed: the clip is now {len} s."
+  },
+  "layout2": {
+    "resizeTip": "Drag to resize · double-click to go back to automatic",
+    "uiScale": "Interface size",
+    "uiScaleHint": "Makes the whole app bigger or smaller (useful on 1440p or 4K screens). Shortcuts: Ctrl + / Ctrl − / Ctrl 0.",
+    "panels": "Panel sizes",
+    "panelsHint": "Drag the borders between panels to adjust them; double-click a border to reset it.",
+    "resetPanels": "Reset panels"
   }
 }

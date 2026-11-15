@@ -10,6 +10,7 @@ import { buildFilterGraph, buildRenderArgs, requiredAssets } from "./ffmpeg";
 import { findPreset, outputSize, presetBitrate } from "./presets";
 import { writeFileSync } from "node:fs";
 import { ffconcatList } from "../captions";
+import { audioJoinFilter, ffconcatVideos } from "../segments";
 
 const VIDEO = { width: 1920, height: 1080, duration: 10, fps: 60, hasAudio: true, codec: "h264" };
 
@@ -201,5 +202,28 @@ describe.skipIf(!hasFfmpeg)("render real con FFmpeg", () => {
     execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args]);
     const j = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "json", output]).toString());
     expect(j.streams[0]).toMatchObject({ width: 1440, height: 2560 });
+  }, 60_000);
+
+  it("quitar tramos: video unido sin recomprimir + audio cortado en los mismos puntos", () => {
+    // Se conservan 0–0.5 s y 1.0–1.5 s del clip (se quita 0.5–1.0)
+    const t = PRESETS[0];
+    const parts = [{ start: 0, end: 0.5 }, { start: 1, end: 1.5 }];
+    const files = parts.map((p, i) => {
+      const out = join(dir, `keep${i}.mp4`);
+      const args = buildRenderArgs({ template: t, crops: DEFAULT_CROPS, video: VIDEO, input, output: out, start: p.start, end: p.end, fps: 30, encoder: "libx264", assets: {}, noAudio: true });
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args]);
+      return out;
+    });
+    const list = join(dir, "keep.ffconcat");
+    writeFileSync(list, ffconcatVideos(files));
+    const output = join(dir, "kept.mp4");
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", list, "-ss", "0", "-t", "1.5", "-i", input,
+      "-filter_complex", audioJoinFilter(parts, 0), "-map", "0:v:0", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-movflags", "+faststart", output]);
+    const j = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "json", output]).toString());
+    const v = j.streams.find((s: { codec_type: string }) => s.codec_type === "video");
+    const a = j.streams.find((s: { codec_type: string }) => s.codec_type === "audio");
+    expect(Number(v.duration)).toBeCloseTo(1, 1);
+    expect(Number(a.duration)).toBeCloseTo(1, 1);
+    expect(Math.abs(Number(v.duration) - Number(a.duration))).toBeLessThan(0.05);
   }, 60_000);
 });

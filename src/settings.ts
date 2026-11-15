@@ -14,6 +14,14 @@ export interface Settings {
     lang: string;
     /** Id de un tema de src/themes, o "auto" para seguir a Windows. */
     theme: string;
+    /** Tamaño de la interfaz (zoom de la ventana): 1 = 100 %. */
+    uiScale: number;
+  };
+  /** Tamaños de los paneles elegidos arrastrando sus bordes (null = automático). */
+  layout: {
+    sideW: number | null;
+    resultW: number | null;
+    timelineH: number | null;
   };
   editor: {
     aspectLock: Record<SourceRole, boolean>;
@@ -56,7 +64,8 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  general: { lang: "es", theme: AUTO_THEME },
+  general: { lang: "es", theme: AUTO_THEME, uiScale: 1 },
+  layout: { sideW: null, resultW: null, timelineH: null },
   editor: {
     aspectLock: { camera: true, gameplay: false },
     snap: true,
@@ -136,9 +145,21 @@ function persist(s: Settings) {
   }, 300);
 }
 
+export const UI_SCALES = [0.9, 1, 1.1, 1.25, 1.5, 1.75];
+
+/** Zoom de toda la ventana (WebView2). En el navegador de pruebas se usa CSS zoom. */
+function applyUiScale(scale: number) {
+  const k = Math.min(2, Math.max(0.75, scale || 1));
+  import("@tauri-apps/api/webview")
+    .then(({ getCurrentWebview }) => getCurrentWebview().setZoom(k))
+    .then(() => (document.documentElement.style.zoom = ""))
+    .catch(() => (document.documentElement.style.zoom = String(k)));
+}
+
 /** Efectos secundarios de la configuración fuera de React (idioma, color, FFmpeg). */
 function apply(s: Settings, prev?: Settings) {
   if (useI18n.getState().lang !== s.general.lang) useI18n.getState().setLang(s.general.lang);
+  if (!prev || prev.general.uiScale !== s.general.uiScale) applyUiScale(s.general.uiScale);
   if (!prev || prev.general.theme !== s.general.theme) {
     applyTheme(s.general.theme);
     watchSystemTheme(s.general.theme);

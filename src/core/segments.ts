@@ -1,6 +1,6 @@
 /**
- * Cortes dentro del clip: en cada corte cambia la plantilla y puede empezar un zoom de énfasis.
- * Tiempos en segundos absolutos del video. Funciones puras.
+ * Cortes dentro del clip: en cada corte cambia la plantilla, puede empezar un zoom de énfasis
+ * o el tramo puede quitarse (no sale en el video). Tiempos en segundos absolutos. Funciones puras.
  */
 import type { SourceRole } from "./template/types";
 
@@ -15,6 +15,10 @@ export interface Cut {
   time: number;
   templateId: string;
   zoom?: Zoom;
+  /** El tramo que empieza aquí no sale en el video. */
+  removed?: boolean;
+  /** Creado por "Quitar silencios" (se puede deshacer en bloque). */
+  auto?: boolean;
 }
 
 export interface Segment {
@@ -22,6 +26,7 @@ export interface Segment {
   end: number;
   templateId: string;
   zoom?: Zoom;
+  removed?: boolean;
   /** Corte que abre el tramo (null = el tramo inicial). */
   cutId: string | null;
 }
@@ -29,20 +34,93 @@ export interface Segment {
 /** Duración de la animación de entrada del zoom. */
 export const ZOOM_DURATION = 0.35;
 export const MIN_SEGMENT = 0.5;
+/** Separación mínima entre cortes (más fino que MIN_SEGMENT para poder quitar silencios cortos). */
+const MIN_CUT_GAP = 0.08;
 
 /** Tramos del clip [inPoint, outPoint] según los cortes (ignora los que caen fuera o muy pegados). */
-export function buildSegments(cuts: Cut[], base: { templateId: string; zoom?: Zoom }, inPoint: number, outPoint: number): Segment[] {
-  const inside = [...cuts]
-    .filter((c) => c.time > inPoint + MIN_SEGMENT / 2 && c.time < outPoint - MIN_SEGMENT / 2)
-    .sort((a, b) => a.time - b.time);
-  const segs: Segment[] = [{ start: inPoint, end: outPoint, templateId: base.templateId, zoom: base.zoom, cutId: null }];
+export function buildSegments(
+  cuts: Cut[],
+  base: { templateId: string; zoom?: Zoom; removed?: boolean },
+  inPoint: number,
+  outPoint: number,
+): Segment[] {
+  const inside = [...cuts].filter((c) => c.time > inPoint + MIN_CUT_GAP && c.time < outPoint - MIN_CUT_GAP).sort((a, b) => a.time - b.time);
+  const segs: Segment[] = [{ start: inPoint, end: outPoint, templateId: base.templateId, zoom: base.zoom, removed: base.removed, cutId: null }];
   for (const c of inside) {
     const prev = segs[segs.length - 1];
-    if (c.time - prev.start < MIN_SEGMENT / 2) continue;
+    if (c.time - prev.start < MIN_CUT_GAP) continue;
     prev.end = c.time;
-    segs.push({ start: c.time, end: outPoint, templateId: c.templateId, zoom: c.zoom, cutId: c.id });
+    segs.push({ start: c.time, end: outPoint, templateId: c.templateId, zoom: c.zoom, removed: c.removed, cutId: c.id });
   }
   return segs;
+}
+
+/** Tramos que salen en el video. */
+export const keptSegments = (segs: Segment[]) => segs.filter((s) => !s.removed);
+
+/** Duración final del clip (sin los tramos quitados). */
+export const keptDuration = (segs: Segment[]) => keptSegments(segs).reduce((n, s) => n + (s.end - s.start), 0);
+
+/**
+ * Al reproducir: si `t` cae en un tramo quitado, a dónde saltar (inicio del siguiente tramo
+ * que se conserva, o null si no queda ninguno). Si `t` está en un tramo conservado, devuelve `t`.
+ */
+export function skipRemoved(segs: Segment[], t: number): number | null {
+  const i = segmentAt(segs, t);
+  if (!segs[i]?.removed) return t;
+  const next = segs.slice(i + 1).find((s) => !s.removed);
+  return next ? next.start : null;
+}
+
+/**
+ * Silencios dentro del clip según la transcripción: huecos sin palabras de al menos `minGap`
+ * segundos (también al principio y al final), dejando `pad` de margen junto a la voz.
+ */
+export function silenceRanges(
+  words: { start: number; end: number }[],
+  inPoint: number,
+  outPoint: number,
+  minGap: number,
+  pad: number,
+): { start: number; end: number }[] {
+  const ws = words.filter((w) => w.end > inPoint && w.start < outPoint).sort((a, b) => a.start - b.start);
+  if (!ws.length) return [];
+  const gaps: { start: number; end: number }[] = [];
+  let cursor = inPoint;
+  for (const w of ws) {
+    if (w.start - cursor >= minGap) gaps.push({ start: cursor, end: w.start });
+    cursor = Math.max(cursor, w.end);
+  }
+  if (outPoint - cursor >= minGap) gaps.push({ start: cursor, end: outPoint });
+  return gaps
+    .map((g) => ({
+      // En los bordes del clip no hace falta margen hacia fuera
+      start: g.start <= inPoint ? inPoint : g.start + pad,
+      end: g.end >= outPoint ? outPoint : g.end - pad,
+    }))
+    .filter((g) => g.end - g.start >= 0.1);
+}
+
+/** Ajusta un instante a la rejilla de fotogramas del clip (evita desfase audio/video al unir tramos). */
+export const snapToFrame = (t: number, clipStart: number, fps: number) => clipStart + Math.round((t - clipStart) * fps) / fps;
+
+/**
+ * Filtro de FFmpeg que corta el audio (entrada `input`, que empieza en `clipStart`) en los tramos
+ * dados y los une con un fundido mínimo en cada unión para que no se oigan chasquidos.
+ */
+export function audioJoinFilter(parts: { start: number; end: number }[], clipStart: number, input = 1, fade = 0.012): string {
+  const n = parts.length;
+  const labels = parts.map((_, i) => `[ap${i}]`);
+  const f = [`[${input}:a]asplit=${n}${parts.map((_, i) => `[as${i}]`).join("")}`];
+  parts.forEach((p, i) => {
+    const a = (p.start - clipStart).toFixed(4);
+    const b = (p.end - clipStart).toFixed(4);
+    const d = p.end - p.start;
+    const fd = Math.min(fade, d / 4).toFixed(4);
+    f.push(`[as${i}]atrim=start=${a}:end=${b},asetpts=PTS-STARTPTS,afade=t=in:d=${fd},afade=t=out:st=${(d - Number(fd)).toFixed(4)}:d=${fd}${labels[i]}`);
+  });
+  f.push(`${labels.join("")}concat=n=${n}:v=0:a=1[aout]`);
+  return f.join(";");
 }
 
 export function segmentAt(segs: Segment[], t: number): number {

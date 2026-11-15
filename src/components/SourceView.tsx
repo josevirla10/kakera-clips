@@ -5,7 +5,8 @@ import type { NormRect, SourceRole } from "../core/template/types";
 import { useT } from "../i18n";
 import { useSettings } from "../settings";
 import { createProxyForCurrent, useProxy } from "../proxy";
-import { useApp, useTemplate } from "../store";
+import { segmentsOf, useApp, useTemplate } from "../store";
+import { skipRemoved } from "../core/segments";
 
 const ROLE_COLOR: Record<SourceRole, string> = { camera: "var(--cam)", gameplay: "var(--game)" };
 const HANDLES: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
@@ -62,6 +63,17 @@ export function SourceView() {
     let raf = 0;
     const tick = () => {
       if (!v.paused && v.currentTime >= outPoint) v.currentTime = inPoint;
+      // Saltar los tramos quitados al reproducir (si no queda nada, vuelve al inicio)
+      const app = useApp.getState();
+      if (!v.paused && (app.cuts.length || app.baseRemoved)) {
+        const segs = segmentsOf(app);
+        const to = skipRemoved(segs, v.currentTime);
+        if (to === null) {
+          const first = segs.find((x) => !x.removed);
+          if (first) v.currentTime = first.start;
+          else v.pause();
+        } else if (to !== v.currentTime) v.currentTime = to;
+      }
       set({ currentTime: v.currentTime });
       raf = requestAnimationFrame(tick);
     };

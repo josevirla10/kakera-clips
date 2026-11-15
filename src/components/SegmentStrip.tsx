@@ -67,14 +67,14 @@ export function SegmentStrip({ view }: { view: { start: number; end: number } })
         return (
           <div
             key={seg.cutId ?? "base"}
-            className={`seg ${i % 2 ? "odd" : ""} ${open === i ? "open" : ""}`}
+            className={`seg ${i % 2 ? "odd" : ""} ${open === i ? "open" : ""} ${seg.removed ? "removed" : ""}`}
             style={{ left: `${left}%`, width: `${right - left}%` }}
             onClick={() => setOpen(open === i ? null : i)}
             title={t("cuts.segmentTip")}
           >
             {seg.cutId && <i className="seg-edge" onPointerDown={dragCut(seg, i)} title={t("cuts.dragTip")} />}
             <span>
-              {name(seg.templateId)}
+              {seg.removed ? `✂ ${t("cuts.removedLabel")}` : name(seg.templateId)}
               {seg.zoom && <b className="seg-zoom"> 🔍{seg.zoom.factor.toFixed(1)}×</b>}
             </span>
           </div>
@@ -87,6 +87,7 @@ export function SegmentStrip({ view }: { view: { start: number; end: number } })
           onTemplate={(id) => setTpl(segs[open], id)}
           onZoom={(z) => setZoom(segs[open], z)}
           onDelete={segs[open].cutId ? () => (s.removeCut(segs[open].cutId!), setOpen(null)) : undefined}
+          onRemoved={(r) => s.setRemoved(segs[open].cutId, r)}
           templates={s.templates.map((x) => ({ id: x.id, name: name(x.id) }))}
         />
       )}
@@ -101,6 +102,7 @@ function SegmentPopover(props: {
   onTemplate: (id: string) => void;
   onZoom: (z: Zoom | undefined) => void;
   onDelete?: () => void;
+  onRemoved: (removed: boolean) => void;
 }) {
   const t = useT();
   const { seg } = props;
@@ -108,6 +110,11 @@ function SegmentPopover(props: {
   return (
     <div className="popover seg-popover" style={{ left: `${props.left}%`, right: "auto", top: "auto", bottom: "calc(100% + 8px)" }}>
       <h4>{t("cuts.segment")}</h4>
+      <label className="inline remove-toggle">
+        <input type="checkbox" checked={!!seg.removed} onChange={(e) => props.onRemoved(e.target.checked)} />
+        {t("cuts.remove")}
+      </label>
+      {!seg.removed && (<>
       <label className="insp-field">
         <span>{t("cuts.template")}</span>
         <select value={seg.templateId} onChange={(e) => props.onTemplate(e.target.value)}>
@@ -140,6 +147,7 @@ function SegmentPopover(props: {
         </div>
       )}
       <small className="muted">{t("cuts.zoomHint")}</small>
+      </>)}
       {props.onDelete && <button className="small danger-ghost" onClick={props.onDelete}>🗑 {t("cuts.delete")}</button>}
     </div>
   );

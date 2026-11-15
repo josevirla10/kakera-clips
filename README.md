@@ -23,6 +23,7 @@
 - **Banners de redes sociales** (Twitch, TikTok, YouTube, Instagram, Kick, X, Discord, Facebook) con tus usuarios
 - **Subtítulos automáticos** con Whisper, en tu PC, gratis y sin internet: karaoke, palabra a palabra o frases, con editor de transcripción
 - **Cortes y zoom**: cambia de plantilla a mitad del clip y añade zoom de énfasis animado sobre la cámara o el gameplay
+- **Quitar partes y silencios**: elimina tramos del clip a mano o quita los silencios automáticamente usando la transcripción
 - **Detección automática de la cámara** (MediaPipe) y vista previa automática para MKV/HEVC
 - Preset **YouTube Shorts 1440p** para streams de 1440p o más
 - **Multidioma** (español e inglés) y **temas** (claros y oscuros, o automático según Windows)

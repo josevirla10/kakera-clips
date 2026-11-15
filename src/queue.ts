@@ -15,7 +15,7 @@ import { DEFAULT_CAPTIONS, exportStates, ffconcatList, groupCues, type Word } fr
 import { rectPx } from "./core/geometry";
 import { buildRenderArgs, requiredAssets, type Encoder, type Quality } from "./core/render/ffmpeg";
 import { findPreset, outputSize, presetBitrate } from "./core/render/presets";
-import { ffconcatVideos, type Zoom } from "./core/segments";
+import { audioJoinFilter, ffconcatVideos, snapToFrame, type Zoom } from "./core/segments";
 import type { SourceCrops, Template, VideoInfo } from "./core/template/types";
 import type { TextVars } from "./core/text";
 import { getSettings } from "./settings";
@@ -154,8 +154,8 @@ async function buildArgs(job: Job, part: JobSegment, output: string, noAudio: bo
     encoder: job.encoder,
     quality: job.quality,
     audioBitrate: job.audioBitrate,
-    // Con tamaño objetivo el bitrate se calcula sobre el clip completo (vale igual para cada tramo)
-    bitrate: presetBitrate(preset, job.end - job.start, job.video.hasAudio ? job.audioBitrate : 0),
+    // Con tamaño objetivo el bitrate se calcula sobre la duración final (vale igual para cada tramo)
+    bitrate: presetBitrate(preset, jobDuration(job), job.video.hasAudio ? job.audioBitrate : 0),
     outSize: outputSize(preset, part.template.canvas),
     assets,
     captions,
@@ -196,9 +196,21 @@ async function pump() {
   void pump();
 }
 
-/** Renderiza cada tramo sin audio, los une sin recomprimir y añade el audio del original. */
-async function renderSegments(job: Job, parts: JobSegment[]): Promise<Done> {
-  const total = job.end - job.start;
+/** Duración final del trabajo (sin los tramos quitados). */
+const jobDuration = (job: Job) => (job.segments?.length ? job.segments.reduce((n, p) => n + (p.end - p.start), 0) : job.end - job.start);
+
+/**
+ * Renderiza cada tramo sin audio, los une sin recomprimir y añade el audio del original:
+ * de una pieza si los tramos son seguidos, o cortado en los mismos puntos si se quitaron partes.
+ */
+async function renderSegments(job: Job, rawParts: JobSegment[]): Promise<Done> {
+  // Cortes ajustados a fotogramas: así la duración de cada tramo de video es exacta y el audio no se desfasa
+  const parts = rawParts
+    .map((p) => ({ ...p, start: snapToFrame(p.start, job.start, job.fps), end: snapToFrame(p.end, job.start, job.fps) }))
+    .filter((p) => p.end - p.start > 0.5 / job.fps);
+  if (!parts.length) return { ok: false, error: "nothing_to_export" };
+  const total = parts.reduce((n, p) => n + (p.end - p.start), 0);
+  const contiguous = parts.every((p, i) => i === 0 || Math.abs(p.start - parts[i - 1].end) < 1e-6) && Math.abs(parts[0].start - job.start) < 1e-6;
   const JOIN = 0.03; // parte de la barra reservada para la unión final
   let doneSecs = 0;
   const files: string[] = [];
@@ -218,9 +230,14 @@ async function renderSegments(job: Job, parts: JobSegment[]): Promise<Done> {
     bytes: Array.from(new TextEncoder().encode(ffconcatVideos(files))),
   });
   const args = ["-f", "concat", "-safe", "0", "-i", list];
-  if (job.video.hasAudio) args.push("-ss", job.start.toFixed(3), "-t", total.toFixed(3), "-i", job.input);
+  const span = parts[parts.length - 1].end - job.start;
+  if (job.video.hasAudio) args.push("-ss", job.start.toFixed(3), "-t", span.toFixed(3), "-i", job.input);
   args.push("-map", "0:v:0");
-  if (job.video.hasAudio) args.push("-map", "1:a:0?", "-c:a", "aac", "-b:a", `${job.audioBitrate}k`);
+  if (job.video.hasAudio) {
+    if (contiguous) args.push("-map", "1:a:0?");
+    else args.push("-filter_complex", audioJoinFilter(parts, job.start), "-map", "[aout]");
+    args.push("-c:a", "aac", "-b:a", `${job.audioBitrate}k`);
+  }
   args.push("-c:v", "copy", "-t", total.toFixed(3), "-movflags", "+faststart", job.output);
   return renderOnce(args, total, (p) => patch(job.id, { progress: 1 - JOIN + p * JOIN }));
 }

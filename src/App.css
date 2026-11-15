@@ -46,8 +46,8 @@ button.danger { background: var(--danger); border-color: var(--danger); color: #
 .app {
   height: 100%;
   display: grid;
-  grid-template-columns: 240px 1fr;
-  grid-template-rows: 56px 1fr 104px;
+  grid-template-columns: var(--side-w, 240px) 1fr;
+  grid-template-rows: 56px minmax(0, 1fr) var(--timeline-h, 104px);
   grid-template-areas: "top top" "side main" "time time";
 }
 
@@ -543,3 +543,36 @@ button.has-subs { border-color: var(--ok); color: var(--ok); }
 .social-handle { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
 .social-handle span { width: 72px; font-size: 12px; flex: none; }
 .social-handle input { flex: 1; min-width: 0; padding: 5px 7px; font-size: 12.5px; }
+
+/* ===== Tramos quitados y silencios ===== */
+.seg.removed { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--danger) 35%, var(--bg)) 0 5px, var(--bg) 5px 10px); color: var(--danger); }
+.removed-zone {
+  position: absolute; top: 16px; bottom: 4px; pointer-events: none; z-index: 2;
+  background: repeating-linear-gradient(135deg, rgba(244, 63, 94, 0.45) 0 5px, rgba(0, 0, 0, 0.35) 5px 10px);
+}
+.remove-toggle { font-size: 12.5px; color: var(--text); }
+.range-len { position: relative; z-index: 3; background: rgba(0, 0, 0, 0.35); padding: 0 6px; border-radius: 4px; }
+
+/* ===== Paneles ajustables ===== */
+.side-wrap { grid-area: side; position: relative; min-height: 0; display: flex; }
+.side-wrap .templates { flex: 1; min-width: 0; }
+.timeline-wrap { grid-area: time; position: relative; min-height: 0; display: flex; }
+.timeline-wrap .timeline { flex: 1; min-width: 0; }
+.pane.result { position: relative; }
+.splitter { position: absolute; z-index: 12; background: transparent; transition: background 0.12s; }
+.splitter:hover, body.resizing-x .splitter-x:hover, body.resizing-y .splitter-y:hover { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.splitter-x { top: 0; bottom: 0; width: 6px; cursor: col-resize; }
+.splitter-y { left: 0; right: 0; height: 6px; cursor: row-resize; top: -3px; }
+.side-wrap > .splitter-x { right: -3px; }
+.pane.result > .splitter-x { left: -3px; }
+body.resizing-x, body.resizing-x * { cursor: col-resize !important; user-select: none; }
+body.resizing-y, body.resizing-y * { cursor: row-resize !important; user-select: none; }
+
+/* La línea de tiempo aprovecha la altura: la pista y la franja de tramos crecen */
+.timeline { padding-top: 8px; padding-bottom: 8px; }
+.track-wrap { align-self: stretch; justify-content: center; }
+.track { flex: 1 1 auto; height: auto; min-height: 46px; max-height: 220px; }
+.seg-strip { height: clamp(18px, calc((var(--timeline-h, 104px) - 70px) * 0.3), 46px); }
+.seg { font-size: clamp(10.5px, calc(var(--timeline-h, 104px) * 0.09), 14px); }
+.range { top: 16px; bottom: 4px; }
+.range-len { font-size: clamp(11px, calc(var(--timeline-h, 104px) * 0.1), 16px); }
