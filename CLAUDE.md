@@ -6,13 +6,15 @@ App de escritorio para Windows (Tauri 2 + React/TS + FFmpeg) que convierte video
 - `npm run tauri dev` — app de escritorio en desarrollo
 - `npm test` — vitest (incluye render real con FFmpeg si está en el PATH)
 - `npm run build` — tsc + vite
+- `npm run build:app` — instalador NSIS con FFmpeg incluido (usa `src-tauri/tauri.bundle.conf.json`, que solo se aplica al empaquetar; `npm run tauri dev` usa el FFmpeg del PATH si `src-tauri/binaries/` no existe)
+- `npm run prepare:ffmpeg` — descarga FFmpeg gpl-shared a `src-tauri/binaries/` (ignorado por git)
 
 ## Arquitectura
 - **Plantilla = JSON con coordenadas normalizadas (0–1)** (`src/core/template/types.ts`, schema zod). Presets en `presets.ts`.
 - **Fuente única de geometría**: `src/core/geometry.ts`. La vista previa (`src/core/preview/draw.ts`, canvas 2D) y el render (`src/core/render/ffmpeg.ts`, `filter_complex`) deben pasar SIEMPRE por estas funciones para que coincidan al píxel. Dimensiones pares (yuv420p).
 - Esquinas redondeadas y bordes: el frontend genera PNGs (`renderAssetPng`) → `write_temp_file` → FFmpeg los usa con `alphamerge` / `overlay`. Evitar `geq` (lento).
 - Fondo blur: reducir ×8 (`BLUR_DOWNSCALE`), `boxblur`, reescalar; el canvas imita lo mismo.
-- Backend Rust (`src-tauri/src/ffmpeg.rs`): `probe_video`, `detect_encoders` (mini-encode real por encoder), `write_temp_file`, `render_clip` (eventos `render-progress` / `render-done`), `cancel_render`. FFmpeg se busca en `resources/binaries/` y si no en el PATH.
+- Backend Rust (`src-tauri/src/ffmpeg.rs`): `probe_video`, `detect_encoders` (mini-encode real por encoder), `write_temp_file`, `render_clip` (eventos `render-progress` / `render-done`), `cancel_render`. FFmpeg se busca en: carpeta configurada → `binaries/` en los recursos de la app → PATH.
 - Estado global: zustand (`src/store.ts`). Recortes de origen por rol (`camera` / `gameplay`).
 - **Memoria por plantilla** (`src/core/template/memory.ts` + `store.ts`): cada plantilla recuerda sus recortes y la última plantilla usada, en `memory.json` (comandos `load_memory`/`save_memory`, aparte de `settings.json`). Las plantillas sin memoria parten de los recortes actuales (`seedCrops`). Toda edición de recortes pasa por `setCrop`/`fitCrop`/`resetRole`, que la registran; nunca escribir `crops` directamente con `set`. Nunca se guarda antes de leer (`memoryLoaded`).
 

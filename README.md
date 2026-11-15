@@ -21,18 +21,25 @@
 - Exportación con FFmpeg y aceleración por GPU (NVENC, AMF, QuickSync) o CPU
 - **Multidioma** (español e inglés) y **temas** (claros y oscuros, o automático según Windows)
 
-## Requisitos
+## Requisitos para desarrollar
 - Windows 10/11
 - [Node.js](https://nodejs.org) 20+ y [Rust](https://rustup.rs)
-- [FFmpeg](https://ffmpeg.org) en el PATH (o configurado en Configuración → Avanzado)
+- [FFmpeg](https://ffmpeg.org) en el PATH para el modo desarrollo (el instalador ya lo incluye)
 
 ## Desarrollo
 ```bash
 npm install
-npm run tauri dev   # app de escritorio
-npm test            # pruebas (incluye render real con FFmpeg)
-npm run tauri build # instalador
+npm run tauri dev     # app de escritorio
+npm test              # pruebas (incluye render real con FFmpeg)
 ```
+
+## Instalador
+```bash
+npm run build:app     # genera el instalador en src-tauri/target/release/bundle/nsis/
+```
+Descarga automáticamente FFmpeg (build oficial *gpl-shared* de [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)) a `src-tauri/binaries/` y lo incluye en el instalador. Esa carpeta no se sube al repositorio. Para descargarlo sin compilar: `npm run prepare:ffmpeg`.
+
+FFmpeg se distribuye bajo licencia GPL; su licencia y el enlace al código fuente van incluidos junto a los binarios.
 
 ## Agregar un idioma
 Copia `src/i18n/locales/en.json` como `src/i18n/locales/<código>.json`, traduce los textos y cambia `_meta`. Se detecta automáticamente.

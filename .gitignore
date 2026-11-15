@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# FFmpeg incluido en el instalador (se descarga con scripts/prepare-ffmpeg.mjs)
+/src-tauri/binaries/
