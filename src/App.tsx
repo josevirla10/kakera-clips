@@ -8,8 +8,9 @@ import { ExportPanel, refreshEncoders } from "./components/ExportPanel";
 import { Inspector } from "./components/Inspector";
 import { SubtitlesPanel } from "./components/SubtitlesPanel";
 import { Splitter } from "./components/Splitter";
+import { ShortcutsModal, useShortcuts } from "./components/ShortcutsModal";
 import { initWhisper } from "./whisper";
-import { initProxy } from "./proxy";
+import { initProxy, setLightPreview, useProxy } from "./proxy";
 import { SettingsModal } from "./components/SettingsModal";
 import { PreviewCanvas } from "./components/PreviewCanvas";
 import { SourceView } from "./components/SourceView";
@@ -101,6 +102,9 @@ export default function App() {
         {error && <span className="status err" title={errorText(error)}>{errorText(error)}</span>}
         <div className="spacer" />
         <ExportPanel />
+        <button className="icon-btn" onClick={() => useShortcuts.getState().set(true)} title={t("keys.button")} aria-label={t("keys.title")}>
+          ⌨
+        </button>
         <button className="icon-btn" onClick={() => openSettings(true)} title={t("settings.open")} aria-label={t("settings.title")}>
           ⚙
         </button>
@@ -124,7 +128,10 @@ export default function App() {
         style={layout.resultW ? { gridTemplateColumns: `minmax(0, 1fr) ${layout.resultW + (sidePanel ? 284 : 0)}px` } : undefined}
       >
         <section className="pane">
-          <div className="pane-title">{t("panes.original")} <small>{t("panes.originalHint")}</small></div>
+          <div className="pane-title with-action">
+            <span>{t("panes.original")} <small>{t("panes.originalHint")}</small></span>
+            {info && <LightPreviewButton />}
+          </div>
           <SourceView />
         </section>
         <section className="pane result">
@@ -174,6 +181,23 @@ export default function App() {
       </div>
       {dragging && <div className="drop-hint">{t("app.dropHint")}</div>}
       <SettingsModal />
+      <ShortcutsModal />
     </div>
+  );
+}
+
+/** Alterna la vista previa ligera (proxy 540p) para videos pesados; la exportación usa el original. */
+function LightPreviewButton() {
+  const t = useT();
+  const { active, state } = useProxy();
+  return (
+    <button
+      className={`small ${active ? "on-toggle" : ""}`}
+      disabled={state === "creating"}
+      onClick={() => setLightPreview(!active)}
+      title={t("proxy.lightTip")}
+    >
+      ⚡ {t("proxy.light")}
+    </button>
   );
 }
