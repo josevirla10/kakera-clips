@@ -149,10 +149,38 @@ export function Timeline() {
 
   return (
     <footer className="timeline">
-      <button className="play" onClick={toggle} disabled={!info} title={t("timeline.playPause")}>
-        {playing ? "❚❚" : "▶"}
-      </button>
-      <span className="time">{fmtTime(currentTime)}</span>
+      {/* Barra de herramientas: reproducción · herramientas · entrada/salida */}
+      <div className="tl-toolbar">
+        <button className="play" onClick={toggle} disabled={!info} title={t("timeline.playPause")}>
+          {playing ? "❚❚" : "▶"}
+        </button>
+        <span className="time">
+          {fmtTime(currentTime)} <span className="muted">/ {fmtTime(duration)}</span>
+        </span>
+        <div className="tl-sep" />
+        <div className="tl-tools">
+          <button
+            className="small"
+            disabled={!info || currentTime <= inPoint + 0.25 || currentTime >= outPoint - 0.25}
+            onClick={() => useApp.getState().addCut()}
+            title={t("cuts.addTip")}
+          >
+            ✂ {t("timeline.cut")}
+          </button>
+          <button className="small" disabled={!info} onClick={() => setView(fitView({ start: inPoint, end: outPoint }, duration))} title={t("timeline.fitClip")}>
+            ◎ {t("timeline.fit")}
+          </button>
+          <button className="small" disabled={!info || !zoomed} onClick={() => setView({ start: 0, end: duration })} title={t("timeline.showAll")}>
+            ⤢ {t("timeline.all")}
+          </button>
+        </div>
+        <div className="spacer" />
+        <div className="inout">
+          <button onClick={markIn} disabled={!info} title={t("timeline.markInTip")}>[ {t("timeline.markIn")} <b>{fmtTime(inPoint)}</b></button>
+          <button onClick={markOut} disabled={!info} title={t("timeline.markOutTip")}>{t("timeline.markOut")} <b>{fmtTime(outPoint)}</b> ]</button>
+          {info && <span className="clip-total" title={removedSegs.length ? t("cuts.finalTip", { total: clipLen.toFixed(1) }) : undefined}>{finalLen.toFixed(1)} s</span>}
+        </div>
+      </div>
 
       <div className="track-wrap">
         <div ref={trackRef} className={`track ${drag ? `dragging-${drag}` : ""}`} onPointerDown={startDrag("scrub")} title={info ? t("timeline.trackTip") : undefined}>
@@ -219,23 +247,6 @@ export function Timeline() {
         </div>
       </div>
 
-      <span className="time muted">{fmtTime(duration)}</span>
-      <div className="zoom-btns">
-        <button
-          className="small"
-          disabled={!info || currentTime <= inPoint + 0.25 || currentTime >= outPoint - 0.25}
-          onClick={() => useApp.getState().addCut()}
-          title={t("cuts.addTip")}
-        >
-          ✂
-        </button>
-        <button className="small" disabled={!info} onClick={() => setView(fitView({ start: inPoint, end: outPoint }, duration))} title={t("timeline.fitClip")}>◎</button>
-        <button className="small" disabled={!info || !zoomed} onClick={() => setView({ start: 0, end: duration })} title={t("timeline.showAll")}>⤢</button>
-      </div>
-      <div className="inout">
-        <button onClick={markIn} disabled={!info} title={t("timeline.markInTip")}>[ {t("timeline.markIn")} <b>{fmtTime(inPoint)}</b></button>
-        <button onClick={markOut} disabled={!info} title={t("timeline.markOutTip")}>{t("timeline.markOut")} <b>{fmtTime(outPoint)}</b> ]</button>
-      </div>
     </footer>
   );
 }

@@ -79,7 +79,10 @@
     "rangeTip": "Drag to move · edges to trim · wheel to lengthen or shorten · double-click to play",
     "trackTip": "Click to seek · wheel: zoom · Shift+wheel: scroll",
     "fitClip": "Zoom to the clip",
-    "showAll": "Show the whole video"
+    "showAll": "Show the whole video",
+    "cut": "Cut",
+    "fit": "Fit to clip",
+    "all": "Show all"
   },
   "export": {
     "encoder": "Encoder",
@@ -145,7 +148,12 @@
       "memoryHint": "Each template remembers where you placed the camera and gameplay, even after closing the app.",
       "memoryCount": "Templates with saved crops: {count}",
       "forgetAll": "Forget all",
-      "forgetConfirm": "Forget the saved crops of every template?"
+      "forgetConfirm": "Forget the saved crops of every template?",
+      "previewQuality": "Preview quality",
+      "previewQualityHint": "Automatic: as sharp as the panel size on your screen. High: always at the clip resolution. Performance: lighter for slow PCs or 4K videos. The exported clip is always full quality.",
+      "pqAuto": "Automatic",
+      "pqHigh": "High",
+      "pqPerformance": "Performance"
     },
     "export": {
       "encoder": "Encoder",
@@ -319,7 +327,7 @@
     "title": "Subtitles",
     "openTip": "Generate and edit automatic subtitles",
     "setup": "Setup",
-    "setupHint": "Subtitles are generated on your PC with Whisper, free and offline. You need to download the engine and a model once.",
+    "setupHint": "Generating subtitles needs two one-time downloads: the engine and a model. Everything runs on your PC, free and offline.",
     "moreInSettings": "More options in Settings → Subtitles.",
     "installed": "Installed",
     "download": "Download",
@@ -360,7 +368,14 @@
     "lang_pt": "Portuguese",
     "lang_fr": "French",
     "lang_it": "Italian",
-    "lang_de": "German"
+    "lang_de": "German",
+    "stepEngine": "Engine",
+    "stepEngineHint": "The program that transcribes. Pick CPU or NVIDIA in Settings → Subtitles.",
+    "stepModel": "Model",
+    "stepModelHint": "What understands the language. One is enough; Small is recommended.",
+    "missingBoth": "The engine and the model still need to be downloaded (above).",
+    "missingEngine": "The engine still needs to be downloaded (above).",
+    "missingModel": "The model still needs to be downloaded (above)."
   },
   "proxy": {
     "creating": "Creating a compatible preview…",

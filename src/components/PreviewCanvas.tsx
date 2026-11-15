@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { rectPx } from "../core/geometry";
 import { drawCaptionsAt, drawFrame, drawPlaceholderSlot, getPlaceholderPalette, setPlaceholderPalette } from "../core/preview/draw";
 import { drawTextLayer } from "../core/text";
@@ -20,6 +20,9 @@ const SAFE_ZONES: { x: number; y: number; w: number; h: number; label: TKey }[] 
 /** Vista previa 9:16 en vivo, dibujada con el mismo modelo que usa el render. */
 export function PreviewCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const phoneRef = useRef<HTMLDivElement>(null);
+  const previewQuality = useSettings((s) => s.settings.editor.previewQuality);
+  const [res, setRes] = useState({ w: 540, h: 960 });
   const tr = useT();
   const template = useTemplate();
   const { crops, info, videoEl, editMode, clipTitle, set, transcript, showCaptions, subsPanel } = useApp();
@@ -32,6 +35,33 @@ export function PreviewCanvas() {
   const labels = { camera: tr("roles.camera"), gameplay: tr("roles.gameplay") };
   const state = useRef({ template, crops, info, videoEl, labels, clipTitle, handle, captionWords, socials });
   state.current = { template, crops, info, videoEl, labels, clipTitle, handle, captionWords, socials };
+
+  // Resolución interna del canvas según la calidad elegida (el dibujo escala solo con ella)
+  const maxW = template.canvas.w;
+  useEffect(() => {
+    const el = phoneRef.current;
+    if (!el) return;
+    const compute = () => {
+      let w: number;
+      if (previewQuality === "performance") w = 540;
+      else if (previewQuality === "high") w = maxW;
+      // Automática: lo que realmente se ve en pantalla (incluye densidad de píxeles y tamaño de la interfaz)
+      else w = Math.min(maxW, Math.max(360, el.clientWidth * (window.devicePixelRatio || 1)));
+      w = Math.round(w / 2) * 2;
+      const h = Math.round((w * 16) / 9 / 2) * 2;
+      setRes((r) => (Math.abs(r.w - w) / r.w < 0.03 && r.h === h ? r : { w, h }));
+    };
+    compute();
+    const ro = new ResizeObserver(compute);
+    ro.observe(el);
+    // Cambios de densidad de píxeles (mover la ventana a otro monitor o cambiar el zoom)
+    const mq = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    mq.addEventListener("change", compute);
+    return () => {
+      ro.disconnect();
+      mq.removeEventListener("change", compute);
+    };
+  }, [previewQuality, maxW]);
 
   // El relleno de ejemplo usa los colores del tema: se relee cuando cambia el tema.
   useEffect(() => {
@@ -101,8 +131,8 @@ export function PreviewCanvas() {
         />
       )}
       <div className="stage">
-      <div className="phone">
-        <canvas ref={canvasRef} width={540} height={960} />
+      <div className="phone" ref={phoneRef}>
+        <canvas ref={canvasRef} width={res.w} height={res.h} />
         {(editMode || subsPanel) && <LayoutEditor />}
         {showSafeZones && (
           <div className="safe-zones">

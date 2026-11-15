@@ -78,7 +78,15 @@ export function SubtitlesPanel() {
       {!ready && (
         <Section title={t("subs.setup")}>
           <p className="insp-hint">{t("subs.setupHint")}</p>
+          <div className="setup-step">
+            <b>1 · {t("subs.stepEngine")}</b>
+            <small className="muted">{t("subs.stepEngineHint")}</small>
+          </div>
           <DownloadRow id={`engine:${sub.engine}`} label={t(sub.engine === "cuda" ? "subs.engineCuda" : "subs.engineCpu")} size={ENGINE_SIZE[sub.engine]} />
+          <div className="setup-step">
+            <b>2 · {t("subs.stepModel")}</b>
+            <small className="muted">{t("subs.stepModelHint")}</small>
+          </div>
           <DownloadRow id={`model:${sub.model}`} label={td(`subs.model_${sub.model}`, sub.model)} size={MODEL_SIZE[sub.model]} />
           <small className="muted">{t("subs.moreInSettings")}</small>
         </Section>
@@ -102,7 +110,12 @@ export function SubtitlesPanel() {
             {transcript ? t("subs.regenerate") : t("subs.generateBtn", { range: fmtTime(outPoint - inPoint) })}
           </button>
         )}
-        <small className="muted">{t("subs.usingEngine", { engine: t(engine === "cuda" ? "subs.engineCuda" : "subs.engineCpu") })}</small>
+        {!ready && (
+          <small className="warn-text">
+            {t(!w.engines.length && !w.models.includes(sub.model) ? "subs.missingBoth" : !w.engines.length ? "subs.missingEngine" : "subs.missingModel")}
+          </small>
+        )}
+        {ready && <small className="muted">{t("subs.usingEngine", { engine: t(engine === "cuda" ? "subs.engineCuda" : "subs.engineCpu") })}</small>}
         {w.error && <small className="err">{td(`errors.${w.error.split(":")[0]}`, w.error)}</small>}
       </Section>
 

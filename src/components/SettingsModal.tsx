@@ -196,6 +196,15 @@ function EditorTab() {
           <b className="num">×{e.wheelSensitivity.toFixed(2)}</b>
         </div>
       </Row>
+      <Row label={t("settings.editor.previewQuality")} hint={t("settings.editor.previewQualityHint")}>
+        <div className="segmented">
+          {(["auto", "high", "performance"] as const).map((q) => (
+            <button key={q} className={e.previewQuality === q ? "on" : ""} onClick={() => update("editor", { previewQuality: q })}>
+              {t(q === "auto" ? "settings.editor.pqAuto" : q === "high" ? "settings.editor.pqHigh" : "settings.editor.pqPerformance")}
+            </button>
+          ))}
+        </div>
+      </Row>
       <Row label={t("settings.editor.safeZones")}>
         <Switch checked={e.showSafeZones} onChange={(v) => update("editor", { showSafeZones: v })} />
       </Row>

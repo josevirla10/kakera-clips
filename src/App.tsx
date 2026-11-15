@@ -163,8 +163,8 @@ export default function App() {
         <Splitter
           axis="y"
           invert
-          current={() => document.querySelector(".timeline")?.getBoundingClientRect().height ?? 104}
-          min={96}
+          current={() => document.querySelector(".timeline")?.getBoundingClientRect().height ?? 150}
+          min={130}
           max={() => Math.round(window.innerHeight * 0.45)}
           onChange={(px) => setLayout({ timelineH: px })}
           onReset={() => setLayout({ timelineH: null })}

@@ -29,6 +29,8 @@ export interface Settings {
     /** Multiplicador de la sensibilidad de la rueda (0.25–3). */
     wheelSensitivity: number;
     showSafeZones: boolean;
+    /** Resolución de la vista previa: automática (según el tamaño en pantalla), alta (la del clip) o rendimiento (540×960). */
+    previewQuality: "auto" | "high" | "performance";
     /** Duración inicial del clip al abrir un video, en segundos. */
     defaultClipLength: number;
   };
@@ -71,6 +73,7 @@ export const DEFAULT_SETTINGS: Settings = {
     snap: true,
     wheelSensitivity: 1,
     showSafeZones: false,
+    previewQuality: "auto",
     defaultClipLength: 30,
   },
   export: {

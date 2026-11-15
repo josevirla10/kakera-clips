@@ -79,7 +79,10 @@
     "rangeTip": "Arrastra para mover · bordes para recortar · rueda para alargar o acortar · doble clic para reproducir",
     "trackTip": "Clic para ir · rueda: zoom · Shift+rueda: desplazar",
     "fitClip": "Ajustar la vista al clip",
-    "showAll": "Ver todo el video"
+    "showAll": "Ver todo el video",
+    "cut": "Cortar",
+    "fit": "Ajustar al clip",
+    "all": "Ver todo"
   },
   "export": {
     "encoder": "Encoder",
@@ -145,7 +148,12 @@
       "memoryHint": "Cada plantilla recuerda dónde marcaste la cámara y el gameplay, también al cerrar la app.",
       "memoryCount": "Plantillas con recortes guardados: {count}",
       "forgetAll": "Olvidar todos",
-      "forgetConfirm": "¿Olvidar los recortes guardados de todas las plantillas?"
+      "forgetConfirm": "¿Olvidar los recortes guardados de todas las plantillas?",
+      "previewQuality": "Calidad de la vista previa",
+      "previewQualityHint": "Automática: tan nítida como el tamaño del panel en tu pantalla. Alta: siempre a la resolución del clip. Rendimiento: más ligera para equipos lentos o videos 4K. El clip exportado sale siempre a calidad completa.",
+      "pqAuto": "Automática",
+      "pqHigh": "Alta",
+      "pqPerformance": "Rendimiento"
     },
     "export": {
       "encoder": "Encoder",
@@ -319,7 +327,7 @@
     "title": "Subtítulos",
     "openTip": "Generar y editar subtítulos automáticos",
     "setup": "Preparar",
-    "setupHint": "Los subtítulos se generan en tu PC con Whisper, gratis y sin internet. Hace falta descargar una vez el motor y un modelo.",
+    "setupHint": "Para generar subtítulos hacen falta dos descargas (una sola vez): el motor y un modelo. Todo funciona en tu PC, gratis y sin internet.",
     "moreInSettings": "Más opciones en Configuración → Subtítulos.",
     "installed": "Instalado",
     "download": "Descargar",
@@ -360,7 +368,14 @@
     "lang_pt": "Portugués",
     "lang_fr": "Francés",
     "lang_it": "Italiano",
-    "lang_de": "Alemán"
+    "lang_de": "Alemán",
+    "stepEngine": "Motor",
+    "stepEngineHint": "El programa que transcribe. Elige CPU o NVIDIA en Configuración → Subtítulos.",
+    "stepModel": "Modelo",
+    "stepModelHint": "Lo que entiende el idioma. Basta con uno; Small es el recomendado.",
+    "missingBoth": "Falta descargar el motor y el modelo (arriba).",
+    "missingEngine": "Falta descargar el motor (arriba).",
+    "missingModel": "Falta descargar el modelo (arriba)."
   },
   "proxy": {
     "creating": "Creando vista previa compatible…",

@@ -47,7 +47,7 @@ button.danger { background: var(--danger); border-color: var(--danger); color: #
   height: 100%;
   display: grid;
   grid-template-columns: var(--side-w, 240px) 1fr;
-  grid-template-rows: 56px minmax(0, 1fr) var(--timeline-h, 104px);
+  grid-template-rows: 56px minmax(0, 1fr) var(--timeline-h, 150px);
   grid-template-areas: "top top" "side main" "time time";
 }
 
@@ -572,7 +572,20 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; user-select:
 .timeline { padding-top: 8px; padding-bottom: 8px; }
 .track-wrap { align-self: stretch; justify-content: center; }
 .track { flex: 1 1 auto; height: auto; min-height: 46px; max-height: 220px; }
-.seg-strip { height: clamp(18px, calc((var(--timeline-h, 104px) - 70px) * 0.3), 46px); }
-.seg { font-size: clamp(10.5px, calc(var(--timeline-h, 104px) * 0.09), 14px); }
+.seg-strip { height: clamp(18px, calc((var(--timeline-h, 150px) - 110px) * 0.3), 46px); }
+.seg { font-size: clamp(10.5px, calc(var(--timeline-h, 150px) * 0.07), 14px); }
 .range { top: 16px; bottom: 4px; }
-.range-len { font-size: clamp(11px, calc(var(--timeline-h, 104px) * 0.1), 16px); }
+.range-len { font-size: clamp(11px, calc(var(--timeline-h, 150px) * 0.08), 16px); }
+.setup-step { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; font-size: 12px; }
+.setup-step small { font-size: 11px; }
+
+/* Línea de tiempo en dos filas: barra de herramientas + pista a todo el ancho */
+.timeline { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 16px; }
+.tl-toolbar { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.tl-toolbar .play { width: 34px; height: 34px; flex: none; }
+.tl-toolbar .time { font-size: 13px; white-space: nowrap; }
+.tl-sep { width: 1px; align-self: stretch; margin: 4px 2px; background: var(--line); }
+.tl-tools { display: flex; gap: 6px; }
+.tl-tools button { white-space: nowrap; }
+.clip-total { font-size: 12.5px; font-weight: 700; color: var(--accent-2); min-width: 56px; text-align: right; }
+.timeline .track-wrap { flex: 1; min-height: 0; }
