@@ -52,6 +52,9 @@ const GROUPS: { title: TKey; items: [string, TKey][] }[] = [
   {
     title: "keys.groupGeneral",
     items: [
+      ["Ctrl + S", "keys.saveProject"],
+      ["Ctrl + Shift + S", "keys.saveProjectAs"],
+      ["Ctrl + O", "keys.openProject"],
       ["Ctrl + ,", "keys.settings"],
       ["Ctrl + + / − / 0", "keys.uiScale"],
       ["?", "keys.help"],

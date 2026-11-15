@@ -16,6 +16,7 @@ import { useSettings } from "../settings";
 import { fmtTime, segmentsOf, useApp } from "../store";
 import { keptDuration } from "../core/segments";
 import { SegmentStrip } from "./SegmentStrip";
+import { HighlightsMenu, LoudnessTrack } from "./HighlightsMenu";
 
 type DragKind = "move" | "start" | "end" | "scrub" | "pan";
 /** Distancia en píxeles para el imán de los bordes al cabezal / inicio / fin. */
@@ -173,6 +174,8 @@ export function Timeline() {
           <button className="small" disabled={!info || !zoomed} onClick={() => setView({ start: 0, end: duration })} title={t("timeline.showAll")}>
             ⤢ {t("timeline.all")}
           </button>
+          <div className="tl-sep" />
+          <HighlightsMenu onView={(start, end) => setView(fitView({ start, end }, duration))} />
         </div>
         <div className="spacer" />
         <div className="inout">
@@ -184,6 +187,7 @@ export function Timeline() {
 
       <div className="track-wrap">
         <div ref={trackRef} className={`track ${drag ? `dragging-${drag}` : ""}`} onPointerDown={startDrag("scrub")} title={info ? t("timeline.trackTip") : undefined}>
+          <LoudnessTrack view={view} />
           <div className="ruler">
             {marks.map((m) => (
               <span key={m} style={{ left: `${pct(m)}%` }}>{fmtRuler(m)}</span>

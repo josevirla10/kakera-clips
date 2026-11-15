@@ -71,3 +71,9 @@ pub fn read_text_file(path: String) -> Result<String, String> {
 pub fn write_text_file(path: String, contents: String) -> Result<(), String> {
     std::fs::write(&path, contents).map_err(|e| e.to_string())
 }
+
+/// ¿Existe el archivo? (p. ej. el video de un proyecto que pudo moverse de carpeta).
+#[tauri::command]
+pub fn path_exists(path: String) -> bool {
+    std::path::Path::new(&path).is_file()
+}

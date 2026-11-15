@@ -25,6 +25,8 @@
 - **Cortes y zoom**: cambia de plantilla a mitad del clip y añade zoom de énfasis animado sobre la cámara o el gameplay
 - **Quitar partes y silencios**: elimina tramos del clip a mano o quita los silencios automáticamente usando la transcripción
 - **Detección automática de la cámara** (MediaPipe) y vista previa automática para MKV/HEVC
+- **Momentos destacados**: analiza el audio del VOD y marca los picos (gritos, risas) para clipearlos al instante
+- **Proyectos**: guarda y reabre clips a medias (`.kproj`), recientes y "continuar donde lo dejaste"
 - Preset **YouTube Shorts 1440p** para streams de 1440p o más
 - **Multidioma** (español e inglés) y **temas** (claros y oscuros, o automático según Windows)
 

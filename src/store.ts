@@ -107,6 +107,8 @@ interface AppState {
   restoreSilences: () => void;
   /** Elegir plantilla desde la lista: se asigna al tramo donde está el cabezal. */
   assignTemplate: (id: string) => void;
+  /** Al abrir un proyecto: recupera (con su mismo id) las plantillas suyas que ya no existan. */
+  ensureTemplates: (ts: Template[]) => void;
   /** Añade una plantilla (p. ej. importada de .kclip) como propia, con id nuevo, y la activa. */
   addCustomTemplate: (t: Template) => void;
   deleteTemplate: (id: string) => void;
@@ -342,6 +344,12 @@ export const useApp = create<AppState>((set, get) => ({
     }
     get().setTemplate(id);
   },
+  ensureTemplates: (ts) =>
+    set((s) => {
+      const missing = ts.filter((t) => !s.templates.some((x) => x.id === t.id) && !isPreset(t.id));
+      if (!missing.length) return {};
+      return withLibrary(s, { ...s.library, custom: [...s.library.custom, ...missing] });
+    }),
   addCustomTemplate: (t) =>
     set((s) => {
       const { lib, id } = duplicateTemplate(s.library, t, t.name);

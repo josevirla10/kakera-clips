@@ -494,6 +494,46 @@
     "k_arrows10": "Arrows",
     "k_del": "Delete",
     "k_shiftHandle": "Shift + handle",
-    "k_altDrag": "Alt + drag"
+    "k_altDrag": "Alt + drag",
+    "saveProject": "Save the project",
+    "saveProjectAs": "Save the project as…",
+    "openProject": "Open a project"
+  },
+  "project": {
+    "menu": "Project",
+    "menuTip": "Save and open projects (.kproj)",
+    "open": "Open project…",
+    "save": "Save",
+    "saveAs": "Save as…",
+    "recent": "Recent",
+    "fileType": "Kakera Clips project",
+    "unsaved": "unsaved changes",
+    "restoreQuestion": "Continue where you left off?",
+    "restore": "Continue",
+    "discard": "Discard",
+    "errors": {
+      "not_json": "The file is not a valid project.",
+      "not_project": "The file is not a Kakera Clips project.",
+      "newer_version": "The project comes from a newer version of Kakera Clips.",
+      "invalid": "The project is damaged or incomplete.",
+      "read_failed": "Could not read the project.",
+      "video_missing": "The project's video was not found."
+    }
+  },
+  "hl": {
+    "button": "Highlights",
+    "tip": "Find the best moments of the video by analyzing the audio (screams, laughs, volume peaks)",
+    "title": "Highlights",
+    "intro": "Analyzes the audio of the whole video and marks the most intense moments (screams, laughs, explosions). Takes a few seconds even on long VODs.",
+    "analyze": "Analyze audio",
+    "sensitivity": "Sensitivity",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "clipLen": "Suggested clip length",
+    "none": "No highlights found with this sensitivity. Try “High”.",
+    "hint": "Click a moment to set the clip around it (70% before the peak). You can also use ◀ ▶ or the ✨ on the track.",
+    "prev": "Previous highlight",
+    "next": "Next highlight"
   }
 }

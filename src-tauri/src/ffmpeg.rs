@@ -315,3 +315,123 @@ pub async fn grab_frame(app: AppHandle, path: String, time: f64, width: Option<u
     .await
     .map_err(|e| e.to_string())?
 }
+
+/// Volumen del audio de todo el video, en dB, cada `step` segundos (para detectar momentos destacados).
+/// Decodifica solo el audio, mono a 8 kHz, y calcula el RMS de cada ventana sin guardar el audio.
+#[tauri::command]
+pub async fn analyze_loudness(app: AppHandle, path: String, step: f64, duration: f64) -> Result<Vec<f32>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        const RATE: f64 = 8000.0;
+        let win = ((step.clamp(0.1, 5.0)) * RATE).round() as usize;
+        let mut child = command(bin(&app, "ffmpeg"))
+            .args(["-hide_banner", "-loglevel", "error", "-i", &path, "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| "ffmpeg_missing".to_string())?;
+        let mut out = child.stdout.take().unwrap();
+        let mut meter = LevelMeter::new(win);
+        let mut buf = vec![0u8; 1 << 16];
+        let mut last_emit = 0usize;
+        loop {
+            let n = out.read(&mut buf).map_err(|e| e.to_string())?;
+            if n == 0 {
+                break;
+            }
+            meter.push_bytes(&buf[..n]);
+            if duration > 0.0 && meter.levels.len() - last_emit > 200 {
+                last_emit = meter.levels.len();
+                let _ = app.emit("loudness-progress", (meter.levels.len() as f64 * step / duration).min(1.0));
+            }
+        }
+        let levels = meter.levels;
+        let _ = child.wait();
+        if levels.is_empty() {
+            return Err("no_audio".into());
+        }
+        Ok(levels)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Calcula el volumen (dB) por ventanas a partir de audio PCM s16le que llega por bloques
+/// (una muestra puede quedar partida entre dos bloques).
+pub struct LevelMeter {
+    win: usize,
+    sum: f64,
+    count: usize,
+    carry: Option<u8>,
+    pub levels: Vec<f32>,
+}
+
+impl LevelMeter {
+    pub fn new(win: usize) -> Self {
+        Self { win: win.max(1), sum: 0.0, count: 0, carry: None, levels: Vec::new() }
+    }
+
+    fn push_sample(&mut self, s: i16) {
+        let v = s as f64;
+        self.sum += v * v;
+        self.count += 1;
+        if self.count == self.win {
+            let rms = (self.sum / self.count as f64).sqrt() / 32768.0;
+            self.levels.push((20.0 * rms.max(1e-5).log10()) as f32);
+            self.sum = 0.0;
+            self.count = 0;
+        }
+    }
+
+    pub fn push_bytes(&mut self, bytes: &[u8]) {
+        let mut i = 0;
+        if let Some(lo) = self.carry.take() {
+            if let Some(&hi) = bytes.first() {
+                self.push_sample(i16::from_le_bytes([lo, hi]));
+                i = 1;
+            } else {
+                self.carry = Some(lo);
+                return;
+            }
+        }
+        while i + 1 < bytes.len() {
+            self.push_sample(i16::from_le_bytes([bytes[i], bytes[i + 1]]));
+            i += 2;
+        }
+        if i < bytes.len() {
+            self.carry = Some(bytes[i]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod loudness_tests {
+    use super::LevelMeter;
+
+    fn pcm(samples: &[i16]) -> Vec<u8> {
+        samples.iter().flat_map(|s| s.to_le_bytes()).collect()
+    }
+
+    #[test]
+    fn silencio_y_volumen_maximo() {
+        let mut m = LevelMeter::new(4);
+        m.push_bytes(&pcm(&[0, 0, 0, 0, 32767, -32767, 32767, -32767]));
+        assert_eq!(m.levels.len(), 2);
+        assert!(m.levels[0] <= -99.0); // silencio digital → suelo de -100 dB
+        assert!(m.levels[1] > -0.1); // onda cuadrada a tope ≈ 0 dB
+    }
+
+    #[test]
+    fn bloques_partidos_dan_el_mismo_resultado() {
+        let samples: Vec<i16> = (0..1000).map(|i| ((i * 37) % 2000 - 1000) as i16).collect();
+        let bytes = pcm(&samples);
+        let mut whole = LevelMeter::new(100);
+        whole.push_bytes(&bytes);
+        // Mismo audio en bloques de tamaño impar (muestras partidas entre bloques)
+        let mut split = LevelMeter::new(100);
+        for chunk in bytes.chunks(7) {
+            split.push_bytes(chunk);
+        }
+        assert_eq!(whole.levels, split.levels);
+        assert_eq!(whole.levels.len(), 10);
+    }
+}

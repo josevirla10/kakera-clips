@@ -494,6 +494,46 @@
     "k_arrows10": "Flechas",
     "k_del": "Supr",
     "k_shiftHandle": "Shift + tirador",
-    "k_altDrag": "Alt + arrastrar"
+    "k_altDrag": "Alt + arrastrar",
+    "saveProject": "Guardar el proyecto",
+    "saveProjectAs": "Guardar el proyecto como…",
+    "openProject": "Abrir un proyecto"
+  },
+  "project": {
+    "menu": "Proyecto",
+    "menuTip": "Guardar y abrir proyectos (.kproj)",
+    "open": "Abrir proyecto…",
+    "save": "Guardar",
+    "saveAs": "Guardar como…",
+    "recent": "Recientes",
+    "fileType": "Proyecto de Kakera Clips",
+    "unsaved": "cambios sin guardar",
+    "restoreQuestion": "¿Continuar donde lo dejaste?",
+    "restore": "Continuar",
+    "discard": "Descartar",
+    "errors": {
+      "not_json": "El archivo no es un proyecto válido.",
+      "not_project": "El archivo no es un proyecto de Kakera Clips.",
+      "newer_version": "El proyecto es de una versión más nueva de Kakera Clips.",
+      "invalid": "El proyecto está dañado o incompleto.",
+      "read_failed": "No se pudo leer el proyecto.",
+      "video_missing": "No se encontró el video del proyecto."
+    }
+  },
+  "hl": {
+    "button": "Momentos",
+    "tip": "Encontrar los mejores momentos del video analizando el audio (gritos, risas, picos de volumen)",
+    "title": "Momentos destacados",
+    "intro": "Analiza el audio de todo el video y marca los momentos más intensos (gritos, risas, explosiones). Tarda unos segundos incluso en VODs largos.",
+    "analyze": "Analizar audio",
+    "sensitivity": "Sensibilidad",
+    "low": "Baja",
+    "medium": "Media",
+    "high": "Alta",
+    "clipLen": "Duración del clip sugerido",
+    "none": "No se encontraron momentos con esta sensibilidad. Prueba con «Alta».",
+    "hint": "Clic en un momento para marcar el clip a su alrededor (70 % antes del pico). También puedes usar ◀ ▶ o las ✨ de la pista.",
+    "prev": "Momento anterior",
+    "next": "Momento siguiente"
   }
 }

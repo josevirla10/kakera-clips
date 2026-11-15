@@ -8,9 +8,12 @@ import { ExportPanel, refreshEncoders } from "./components/ExportPanel";
 import { Inspector } from "./components/Inspector";
 import { SubtitlesPanel } from "./components/SubtitlesPanel";
 import { Splitter } from "./components/Splitter";
+import { ProjectMenu, RestoreBanner } from "./components/ProjectMenu";
+import { initProjects, openProject, PROJECT_EXT } from "./project-actions";
 import { ShortcutsModal, useShortcuts } from "./components/ShortcutsModal";
 import { initWhisper } from "./whisper";
 import { initProxy, setLightPreview, useProxy } from "./proxy";
+import { initHighlights } from "./highlights";
 import { SettingsModal } from "./components/SettingsModal";
 import { PreviewCanvas } from "./components/PreviewCanvas";
 import { SourceView } from "./components/SourceView";
@@ -38,6 +41,7 @@ export default function App() {
   const width = (sel: string) => document.querySelector(sel)?.getBoundingClientRect().width ?? 0;
   /** Errores del backend llegan como "codigo" o "codigo:detalle". */
   const errorText = (raw: string) => {
+    if (raw.startsWith("project_")) return td(`project.errors.${raw.slice(8)}`, raw);
     const [code, ...rest] = raw.split(":");
     return td(`errors.${code}`, raw, { detail: rest.join(":").trim() });
   };
@@ -62,8 +66,9 @@ export default function App() {
     initQueue();
     initWhisper();
     initProxy();
+    initHighlights();
     useSettings.getState().load().then(() => {
-      useApp.getState().loadPersisted();
+      useApp.getState().loadPersisted().then(() => initProjects());
       refreshEncoders();
     });
   }, []);
@@ -74,7 +79,13 @@ export default function App() {
       else if (e.payload.type === "leave") setDragging(false);
       else if (e.payload.type === "drop") {
         setDragging(false);
-        const file = e.payload.paths.find((p) => VIDEO_EXT.includes(p.split(".").pop()!.toLowerCase()));
+        const ext = (p: string) => p.split(".").pop()!.toLowerCase();
+        const project = e.payload.paths.find((p) => ext(p) === PROJECT_EXT);
+        if (project) {
+          openProject(t("project.fileType"), project).then((r) => r && !r.ok && setError(`project_${r.error}`));
+          return;
+        }
+        const file = e.payload.paths.find((p) => VIDEO_EXT.includes(ext(p)));
         if (file) load(file);
       }
     });
@@ -94,6 +105,7 @@ export default function App() {
           <img className="logo" src={logo} alt="" /> Kakera <b>Clips</b>
         </div>
         <button onClick={pick}>{t("app.openVideo")}</button>
+        <ProjectMenu onError={setError} />
         {info && videoPath && (
           <span className="file-meta" title={videoPath}>
             {videoPath.replace(/^.*[\\/]/, "")} · {info.width}×{info.height} · {Math.round(info.fps)} fps · {info.codec}
@@ -111,7 +123,8 @@ export default function App() {
       </header>
 
       <div className="side-wrap">
-        <TemplatePicker />
+        <RestoreBanner onError={setError} />
+      <TemplatePicker />
         <Splitter
           axis="x"
           current={() => width(".templates")}

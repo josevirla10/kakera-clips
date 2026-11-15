@@ -2,6 +2,7 @@
 //! - `settings.json`: preferencias del usuario.
 //! - `memory.json`: estado recordado (recortes por plantilla, última plantilla).
 //! - `templates.json`: diseños editados de fábrica y plantillas propias.
+//! - `autosave.json`: la sesión en curso (para continuar donde se dejó).
 
 use tauri::{AppHandle, Manager};
 
@@ -53,4 +54,22 @@ pub fn load_templates(app: AppHandle) -> Option<serde_json::Value> {
 #[tauri::command]
 pub fn save_templates(app: AppHandle, value: serde_json::Value) -> Result<(), String> {
     save(&app, "templates.json", &value)
+}
+
+/// Autoguardado de la sesión actual (para "Continuar donde lo dejaste").
+#[tauri::command]
+pub fn load_autosave(app: AppHandle) -> Option<serde_json::Value> {
+    load(&app, "autosave.json")
+}
+
+#[tauri::command]
+pub fn save_autosave(app: AppHandle, value: serde_json::Value) -> Result<(), String> {
+    save(&app, "autosave.json", &value)
+}
+
+#[tauri::command]
+pub fn clear_autosave(app: AppHandle) {
+    if let Ok(p) = path(&app, "autosave.json") {
+        let _ = std::fs::remove_file(p);
+    }
 }

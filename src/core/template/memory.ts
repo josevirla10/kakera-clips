@@ -12,6 +12,8 @@ const Crops = z.object({ camera: NormRect, gameplay: NormRect });
 
 export const MemoryFile = z.object({
   lastTemplateId: z.string().optional(),
+  /** Proyectos abiertos recientemente (rutas .kproj). */
+  recentProjects: z.array(z.string()).optional(),
   templates: z.record(z.string(), z.object({ crops: Crops })).default({}),
 });
 export type MemoryFile = z.infer<typeof MemoryFile>;
@@ -29,7 +31,12 @@ export function parseMemory(raw: unknown): MemoryFile {
       if (ok.success) templates[id] = ok.data;
     }
   }
-  return { lastTemplateId: typeof r.lastTemplateId === "string" ? r.lastTemplateId : undefined, templates };
+  const recent = (raw as { recentProjects?: unknown }).recentProjects;
+  return {
+    lastTemplateId: typeof r.lastTemplateId === "string" ? r.lastTemplateId : undefined,
+    recentProjects: Array.isArray(recent) ? recent.filter((x): x is string => typeof x === "string").slice(0, 8) : undefined,
+    templates,
+  };
 }
 
 /**
