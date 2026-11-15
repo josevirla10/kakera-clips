@@ -102,6 +102,9 @@ export function HighlightsMenu({ onView }: { onView: (start: number, end: number
                 </ul>
               )}
               <small className="muted">{t("hl.hint")}</small>
+              <button className="small ghost" disabled={h.analyzing} onClick={() => h.analyze()} title={t("hl.reanalyzeTip")}>
+                ↻ {t("hl.reanalyze")}
+              </button>
             </>
           )}
         </div>

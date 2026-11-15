@@ -534,6 +534,8 @@
     "none": "No highlights found with this sensitivity. Try “High”.",
     "hint": "Click a moment to set the clip around it (70% before the peak). You can also use ◀ ▶ or the ✨ on the track.",
     "prev": "Previous highlight",
-    "next": "Next highlight"
+    "next": "Next highlight",
+    "reanalyze": "Analyze again",
+    "reanalyzeTip": "Analyzes the audio again (e.g. if you replaced the file). Not needed to change sensitivity or length."
   }
 }

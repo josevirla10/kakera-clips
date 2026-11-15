@@ -534,6 +534,8 @@
     "none": "No se encontraron momentos con esta sensibilidad. Prueba con «Alta».",
     "hint": "Clic en un momento para marcar el clip a su alrededor (70 % antes del pico). También puedes usar ◀ ▶ o las ✨ de la pista.",
     "prev": "Momento anterior",
-    "next": "Momento siguiente"
+    "next": "Momento siguiente",
+    "reanalyze": "Volver a analizar",
+    "reanalyzeTip": "Analiza de nuevo el audio (p. ej. si reemplazaste el archivo). Para cambiar la sensibilidad o la duración no hace falta."
   }
 }
