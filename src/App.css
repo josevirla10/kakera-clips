@@ -64,7 +64,8 @@ button.danger { background: var(--danger); border-color: var(--danger); color: #
 }
 .brand { font-size: 16px; letter-spacing: 0.3px; white-space: nowrap; }
 .brand b { color: var(--accent-2); }
-.logo { color: var(--accent); }
+.brand { display: flex; align-items: center; gap: 7px; }
+.logo { width: 26px; height: 26px; display: block; }
 .file-meta { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .spacer { flex: 1; }
 .export { display: flex; align-items: center; gap: 8px; }

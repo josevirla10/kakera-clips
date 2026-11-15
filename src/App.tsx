@@ -3,6 +3,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import "./App.css";
+import logo from "./assets/logo.png";
 import { ExportPanel, refreshEncoders } from "./components/ExportPanel";
 import { Inspector } from "./components/Inspector";
 import { SettingsModal } from "./components/SettingsModal";
@@ -72,7 +73,7 @@ export default function App() {
     <div className={`app ${dragging ? "dragging" : ""}`}>
       <header className="topbar">
         <div className="brand">
-          <span className="logo">◆</span> Kakera <b>Clips</b>
+          <img className="logo" src={logo} alt="" /> Kakera <b>Clips</b>
         </div>
         <button onClick={pick}>{t("app.openVideo")}</button>
         {info && videoPath && (
