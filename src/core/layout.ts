@@ -3,7 +3,7 @@
  * con imán a bordes, centro y a los demás slots. Coordenadas normalizadas (0–1) del canvas.
  */
 import { clampRect, resizeRect, type Handle } from "./crop";
-import type { ImageLayer, NormRect, Slot, Template, TextLayer } from "./template/types";
+import type { ImageLayer, NormRect, Slot, SocialLayer, Template, TextLayer } from "./template/types";
 
 export interface Targets {
   x: number[];
@@ -18,7 +18,7 @@ export interface Guides {
 export function snapTargets(t: Template, excludeId?: string): Targets {
   const x = [0, 0.5, 1];
   const y = [0, 0.5, 1];
-  for (const s of [...t.slots, ...t.images, ...t.texts]) {
+  for (const s of [...t.slots, ...t.images, ...t.socials, ...t.texts]) {
     if (s.id === excludeId) continue;
     x.push(s.rect.x, s.rect.x + s.rect.w / 2, s.rect.x + s.rect.w);
     y.push(s.rect.y, s.rect.y + s.rect.h / 2, s.rect.y + s.rect.h);
@@ -95,7 +95,7 @@ export function resizeSlot(
 
 /** Id libre para una capa nueva (espacio o texto) dentro de la plantilla. */
 export function nextSlotId(t: Template, base: string): string {
-  const ids = new Set([...t.slots, ...t.images, ...t.texts].map((s) => s.id));
+  const ids = new Set([...t.slots, ...t.images, ...t.socials, ...t.texts].map((s) => s.id));
   if (!ids.has(base)) return base;
   let i = 2;
   while (ids.has(`${base}-${i}`)) i++;
@@ -151,4 +151,22 @@ export function newImage(t: Template, asset: string, imgW: number, imgH: number)
   const w = (hPx * imgW) / Math.max(1, imgH) / t.canvas.w;
   const h = hPx / t.canvas.h;
   return { id: nextSlotId(t, "logo"), asset, rect: { x: 0.96 - w, y: 0.86 - h, w, h }, opacity: 0.9, radius: 0, fit: "contain" };
+}
+
+/** Banner de redes nuevo: abajo, con las redes que ya tengan usuario (o Twitch y TikTok). */
+export function newSocial(t: Template, platforms: string[]): SocialLayer {
+  const list = platforms.length ? platforms : ["twitch", "tiktok"];
+  const h = Math.min(0.3, 0.05 * list.length);
+  return {
+    id: nextSlotId(t, "redes"),
+    platforms: list,
+    rect: { x: 0.08, y: 0.92 - h, w: 0.84, h },
+    layout: "column",
+    style: "pill",
+    size: 44,
+    color: "#ffffff",
+    background: "#000000",
+    opacity: 0.6,
+    iconColor: "brand",
+  };
 }

@@ -80,7 +80,7 @@ export function ExportPanel() {
       encoder: effectiveEncoder(settings.encoder, s.encoders),
       quality: settings.quality,
       audioBitrate: settings.audioBitrate,
-      vars: { title: s.clipTitle, handle: getSettings().brand.handle },
+      vars: { title: s.clipTitle, handle: getSettings().brand.handle, socials: getSettings().brand.socials },
       captionWords: s.showCaptions && s.transcript ? wordsInRange(s.transcript.words, s.inPoint, s.outPoint) : undefined,
       segments,
     };

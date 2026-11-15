@@ -3,6 +3,7 @@ import { rectPx } from "../core/geometry";
 import { drawCaptionsAt, drawFrame, drawPlaceholderSlot, getPlaceholderPalette, setPlaceholderPalette } from "../core/preview/draw";
 import { drawTextLayer } from "../core/text";
 import { drawImageLayer, getImage } from "../core/images";
+import { drawSocialLayer } from "../core/social";
 import { useT, type TKey } from "../i18n";
 import { useSettings } from "../settings";
 import { LayoutEditor } from "./LayoutEditor";
@@ -26,10 +27,11 @@ export function PreviewCanvas() {
   const usesTitle = template.texts.some((x) => x.text.includes("{title}"));
   const showSafeZones = useSettings((s) => s.settings.editor.showSafeZones);
   const handle = useSettings((s) => s.settings.brand.handle);
+  const socials = useSettings((s) => s.settings.brand.socials);
   const update = useSettings((s) => s.update);
   const labels = { camera: tr("roles.camera"), gameplay: tr("roles.gameplay") };
-  const state = useRef({ template, crops, info, videoEl, labels, clipTitle, handle, captionWords });
-  state.current = { template, crops, info, videoEl, labels, clipTitle, handle, captionWords };
+  const state = useRef({ template, crops, info, videoEl, labels, clipTitle, handle, captionWords, socials });
+  state.current = { template, crops, info, videoEl, labels, clipTitle, handle, captionWords, socials };
 
   // El relleno de ejemplo usa los colores del tema: se relee cuando cambia el tema.
   useEffect(() => {
@@ -50,14 +52,14 @@ export function PreviewCanvas() {
     const ctx = canvas.getContext("2d")!;
     let raf = 0;
     const loop = () => {
-      const { template, crops, info, videoEl, clipTitle, handle } = state.current;
+      const { template, crops, info, videoEl, clipTitle, handle, socials } = state.current;
       if (info && videoEl) {
         // Zoom de énfasis del tramo actual (misma curva que la exportación)
         const app = useApp.getState();
         const segs = segmentsOf(app);
         const seg = segs[segmentAt(segs, videoEl.currentTime)];
         const zoom = seg.zoom && videoEl.currentTime >= app.inPoint ? { role: seg.zoom.role, z: zoomAt(seg.zoom.factor, videoEl.currentTime - seg.start) } : undefined;
-        drawFrame(ctx, videoEl, info, template, crops, { title: clipTitle, handle }, zoom);
+        drawFrame(ctx, videoEl, info, template, crops, { title: clipTitle, handle, socials }, zoom);
         if (state.current.captionWords) drawCaptionsAt(ctx, template, state.current.captionWords, videoEl.currentTime);
       }
       else {
@@ -73,7 +75,7 @@ export function PreviewCanvas() {
   }, []);
 
   const drawPlaceholder = (ctx: CanvasRenderingContext2D, s: number) => {
-    const { template: t, labels, clipTitle, handle } = state.current;
+    const { template: t, labels, clipTitle, handle, socials } = state.current;
     ctx.setTransform(s, 0, 0, s, 0, 0);
     for (const slot of t.slots) {
       const w = slot.rect.w * t.canvas.w;
@@ -82,6 +84,7 @@ export function PreviewCanvas() {
       drawPlaceholderSlot(ctx, slot.rect.x * t.canvas.w, slot.rect.y * t.canvas.h, w, h, r, slot.role, labels[slot.role]);
     }
     for (const layer of t.images) drawImageLayer(ctx, layer, rectPx(t, layer.rect), getImage(layer.asset));
+    for (const layer of t.socials) drawSocialLayer(ctx, layer, rectPx(t, layer.rect), socials);
     for (const layer of t.texts) drawTextLayer(ctx, layer, rectPx(t, layer.rect), { title: clipTitle, handle });
   };
 

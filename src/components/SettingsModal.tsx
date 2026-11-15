@@ -7,6 +7,8 @@ import { buildFileName, useSettings } from "../settings";
 import { AUTO_THEME, resolveTheme, THEMES, themeName, type Theme } from "../themes";
 import { useApp } from "../store";
 import { LogoThumb, pickAndImportLogo } from "./BrandAssets";
+import { PLATFORMS } from "../core/social";
+import { PlatformIcon } from "./PlatformIcon";
 import { DownloadRow, LANGUAGES } from "./SubtitlesPanel";
 import { ENGINE_SIZE, MODEL_SIZE } from "../whisper";
 import { ENCODER_LABEL, refreshEncoders } from "./ExportPanel";
@@ -298,6 +300,24 @@ function BrandTab() {
       <h3>{t("settings.tabs.brand")}</h3>
       <Row label={t("brand.handle")} hint={t("brand.handleHint")}>
         <input type="text" className="wide plain" value={b.handle} maxLength={60} placeholder="@tucanal" onChange={(e) => update("brand", { handle: e.target.value })} />
+      </Row>
+      <Row label={t("social.handles")} hint={t("social.handlesHint")} stacked>
+        <div className="social-handles">
+          {PLATFORMS.map((p) => (
+            <label key={p.id} className="social-handle">
+              <PlatformIcon id={p.id} size={18} />
+              <span>{p.label}</span>
+              <input
+                type="text"
+                className="plain"
+                value={b.socials[p.id] ?? ""}
+                maxLength={60}
+                placeholder={p.id === "discord" ? "discord.gg/…" : p.id === "twitch" || p.id === "kick" ? "tucanal" : "@tucanal"}
+                onChange={(e) => update("brand", { socials: { ...b.socials, [p.id]: e.target.value } })}
+              />
+            </label>
+          ))}
+        </div>
       </Row>
       <Row label={t("brand.logos")} hint={t("brand.logosHint")} stacked>
         <div className="brand-logos">

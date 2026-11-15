@@ -24,14 +24,17 @@ export interface TextVars {
   title?: string;
   /** @usuario del brand kit. */
   handle?: string;
+  /** Usuarios por red social (banners de redes). */
+  socials?: Partial<Record<string, string>>;
 }
 /** Variables que conoce la app (las demás se dejan tal cual). */
-export const TEXT_VARS: (keyof TextVars)[] = ["title", "handle"];
+export type TextVarName = "title" | "handle";
+export const TEXT_VARS: TextVarName[] = ["title", "handle"];
 
 /** Reemplaza {title} etc.; las variables conocidas vacías desaparecen. */
 export function resolveText(layer: Pick<TextLayer, "text" | "uppercase">, vars: TextVars): string {
   const s = layer.text
-    .replace(/\{(\w+)\}/g, (m, k: string) => (TEXT_VARS.includes(k as keyof TextVars) ? (vars[k as keyof TextVars] ?? "") : m))
+    .replace(/\{(\w+)\}/g, (m, k: string) => (TEXT_VARS.includes(k as TextVarName) ? (vars[k as TextVarName] ?? "") : m))
     .trim();
   return layer.uppercase ? s.toLocaleUpperCase() : s;
 }

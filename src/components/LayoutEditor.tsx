@@ -14,7 +14,7 @@ const SNAP_PX = 8;
 /** Capa editable: un espacio de video o un texto. Ambos se mueven igual (por su rectángulo). */
 interface Layer {
   id: string;
-  kind: "slot" | "text" | "image" | "captions";
+  kind: "slot" | "text" | "image" | "social" | "captions";
   rect: NormRect;
   label: string;
   className: string;
@@ -31,13 +31,14 @@ export function withLayerRect(tpl: Template, id: string, rect: NormRect): Templa
   }
   if (tpl.slots.some((s) => s.id === id)) return { ...tpl, slots: tpl.slots.map((s) => (s.id === id ? { ...s, rect } : s)) };
   if (tpl.images.some((s) => s.id === id)) return { ...tpl, images: tpl.images.map((s) => (s.id === id ? { ...s, rect } : s)) };
+  if (tpl.socials.some((s) => s.id === id)) return { ...tpl, socials: tpl.socials.map((s) => (s.id === id ? { ...s, rect } : s)) };
   return { ...tpl, texts: tpl.texts.map((x) => (x.id === id ? { ...x, rect } : x)) };
 }
 
 /** Quita una capa; nunca deja la plantilla sin espacios de video. */
 export function withoutLayer(tpl: Template, id: string): Template | null {
   if (tpl.slots.some((s) => s.id === id)) return tpl.slots.length > 1 ? { ...tpl, slots: tpl.slots.filter((s) => s.id !== id) } : null;
-  return { ...tpl, images: tpl.images.filter((x) => x.id !== id), texts: tpl.texts.filter((x) => x.id !== id) };
+  return { ...tpl, images: tpl.images.filter((x) => x.id !== id), socials: tpl.socials.filter((x) => x.id !== id), texts: tpl.texts.filter((x) => x.id !== id) };
 }
 
 /** Capa de edición sobre el canvas 9:16: seleccionar, mover y redimensionar espacios y textos. */
@@ -53,6 +54,7 @@ export function LayoutEditor() {
   const layers: Layer[] = [
     ...template.slots.map((s) => ({ id: s.id, kind: "slot" as const, rect: s.rect, label: t(`roles.${s.role}`), className: `role-${s.role}` })),
     ...template.images.map((x) => ({ id: x.id, kind: "image" as const, rect: x.rect, label: t("brand.logo"), className: "role-image" })),
+    ...template.socials.map((x) => ({ id: x.id, kind: "social" as const, rect: x.rect, label: t("social.layer"), className: "role-image" })),
     ...template.texts.map((x) => ({ id: x.id, kind: "text" as const, rect: x.rect, label: t("text.layer"), className: "role-text" })),
     // La zona de subtítulos se muestra con el panel abierto o si ya hay transcripción
     ...(subsPanel || transcript ? [{ id: CAPTIONS_ID, kind: "captions" as const, rect: captionsRect, label: t("subs.zone"), className: "role-captions" }] : []),
@@ -110,7 +112,7 @@ export function LayoutEditor() {
       const rect =
         id === CAPTIONS_ID
           ? (tpl?.captions ?? DEFAULT_CAPTIONS).layer.rect
-          : [...(tpl?.slots ?? []), ...(tpl?.images ?? []), ...(tpl?.texts ?? [])].find((l) => l.id === id)?.rect;
+          : [...(tpl?.slots ?? []), ...(tpl?.images ?? []), ...(tpl?.socials ?? []), ...(tpl?.texts ?? [])].find((l) => l.id === id)?.rect;
       if (!tpl || !id || !rect) return;
       if (e.key === "Escape") {
         e.stopImmediatePropagation();

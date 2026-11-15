@@ -20,6 +20,7 @@ import { drawCaption, drawTextLayer, loadTextFont, type TextVars } from "../text
 import { DEFAULT_CAPTIONS, groupCues, stateAt, type Word } from "../captions";
 import { drawImageLayer, ensureImage, getImage } from "../images";
 import { zoomRect } from "../segments";
+import { drawSocialLayer } from "../social";
 
 let blurCanvas: HTMLCanvasElement | null = null;
 
@@ -133,6 +134,7 @@ export function drawFrame(
 
   // Imágenes (logos) y textos encima de todo
   for (const layer of t.images) drawImageLayer(ctx, layer, rectPx(t, layer.rect), getImage(layer.asset));
+  for (const layer of t.socials) drawSocialLayer(ctx, layer, rectPx(t, layer.rect), vars.socials ?? {});
   for (const layer of t.texts) drawTextLayer(ctx, layer, rectPx(t, layer.rect), vars);
 }
 
@@ -183,6 +185,9 @@ export async function renderAssetPng(spec: AssetSpec, vars: TextVars = {}): Prom
   if (spec.kind === "shadow" && spec.shadow) {
     const p = shadowPad(spec.shadow.blur);
     drawSlotShadow(ctx, p, p, spec.w - 2 * p, spec.h - 2 * p, spec.radius, spec.shadow);
+  } else if (spec.kind === "social" && spec.social) {
+    await document.fonts.load(`700 ${spec.social.size}px "Montserrat"`).catch(() => {});
+    drawSocialLayer(ctx, spec.social, { x: 0, y: 0, w: spec.w, h: spec.h }, vars.socials ?? {});
   } else if (spec.kind === "image" && spec.image) {
     drawImageLayer(ctx, spec.image, { x: 0, y: 0, w: spec.w, h: spec.h }, await ensureImage(spec.image.asset));
   } else if (spec.kind === "text" && spec.text) {

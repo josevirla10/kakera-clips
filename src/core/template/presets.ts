@@ -9,7 +9,7 @@ const wide = (w: number) => (w * CANVAS.w * 9) / 16 / CANVAS.h;
 const PURPLE = "#9146FF";
 
 /** Las plantillas sin textos ni imágenes no necesitan declararlos. */
-type PresetDef = Omit<Template, "texts" | "images"> & Partial<Pick<Template, "texts" | "images">>;
+type PresetDef = Omit<Template, "texts" | "images" | "socials"> & Partial<Pick<Template, "texts" | "images" | "socials">>;
 
 const DEFS: PresetDef[] = [
   {
@@ -131,7 +131,7 @@ const DEFS: PresetDef[] = [
   },
 ];
 
-export const PRESETS: Template[] = DEFS.map((d) => ({ texts: [], images: [], ...d }));
+export const PRESETS: Template[] = DEFS.map((d) => ({ texts: [], images: [], socials: [], ...d }));
 
 /** Recortes por defecto: webcam típica en la esquina superior derecha, gameplay completo. */
 export const DEFAULT_CROPS: SourceCrops = {
@@ -166,6 +166,7 @@ export function scaleTemplate(t: Template, k: number): Template {
       },
     })),
     images: t.images.map((i) => ({ ...i, radius: px(i.radius) })),
+    socials: t.socials.map((x) => ({ ...x, size: px(x.size) })),
     texts: t.texts.map(text),
     captions: t.captions && { ...t.captions, layer: text(t.captions.layer) },
   };

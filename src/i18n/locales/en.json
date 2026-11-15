@@ -385,5 +385,26 @@
     "found": "✓ Camera detected",
     "notFound": "No face found",
     "error": "Could not analyze the video"
+  },
+  "social": {
+    "layer": "Socials",
+    "selected": "Social banner",
+    "platforms": "Networks shown",
+    "missing": "Some networks have no username and won't be shown.",
+    "goSettings": "Add them in Brand",
+    "layout": "Layout",
+    "column": "Column",
+    "row": "Row",
+    "style": "Style",
+    "pill": "Label",
+    "brand": "Brand colors",
+    "plain": "No background",
+    "colors": "Text and icons",
+    "iconBrand": "Colored icons",
+    "iconText": "Plain icons",
+    "background": "Label background",
+    "delete": "Remove social banner",
+    "handles": "Your socials",
+    "handlesHint": "Type your username exactly as it should appear. Used by “＋ Socials” banners; empty ones are hidden."
   }
 }

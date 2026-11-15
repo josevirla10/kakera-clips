@@ -20,6 +20,7 @@
 - **Presets de exportación** (Calidad máxima, TikTok, Shorts, Reels, Ligero ≤10 MB) y **cola** para exportar varios clips o destinos de una vez
 - Exportación con FFmpeg y aceleración por GPU (NVENC, AMF, QuickSync) o CPU
 - **Textos y brand kit**: títulos con `{title}`, tu `@usuario`, logos y marcas de agua; plantillas compartibles `.kclip`
+- **Banners de redes sociales** (Twitch, TikTok, YouTube, Instagram, Kick, X, Discord, Facebook) con tus usuarios
 - **Subtítulos automáticos** con Whisper, en tu PC, gratis y sin internet: karaoke, palabra a palabra o frases, con editor de transcripción
 - **Cortes y zoom**: cambia de plantilla a mitad del clip y añade zoom de énfasis animado sobre la cámara o el gameplay
 - **Detección automática de la cámara** (MediaPipe) y vista previa automática para MKV/HEVC

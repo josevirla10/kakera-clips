@@ -4,11 +4,13 @@ import { exportKclip } from "../kclip-actions";
 import { useSettings } from "../settings";
 import { LogoThumb, pickAndImportLogo } from "./BrandAssets";
 import { effectiveRadius, slotPx } from "../core/geometry";
-import { newImage, newSlot, newText, reorderSlot } from "../core/layout";
+import { newImage, newSlot, newSocial, newText, reorderSlot } from "../core/layout";
+import { PLATFORMS } from "../core/social";
+import { PlatformIcon } from "./PlatformIcon";
 import { FONTS, TEXT_VARS } from "../core/text";
 import { isPreset } from "../core/template/library";
 import { isCustomized } from "../core/template/memory";
-import type { Background, ImageLayer, Slot, SourceRole, Template, TextLayer } from "../core/template/types";
+import type { Background, ImageLayer, Slot, SocialLayer, SourceRole, Template, TextLayer } from "../core/template/types";
 import { useT, useTDynamic } from "../i18n";
 import { useApp, useTemplate } from "../store";
 
@@ -23,6 +25,8 @@ export function Inspector() {
   const slot = tpl.slots.find((s) => s.id === selectedLayer) ?? null;
   const text = tpl.texts.find((x) => x.id === selectedLayer) ?? null;
   const image = tpl.images.find((x) => x.id === selectedLayer) ?? null;
+  const social = tpl.socials.find((x) => x.id === selectedLayer) ?? null;
+  const brandSocials = useSettings((s) => s.settings.brand.socials);
   const [logoMenu, setLogoMenu] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const logos = useSettings((s) => s.settings.brand.logos);
@@ -44,6 +48,8 @@ export function Inspector() {
   const setBg = (bg: Background, key: string) => save({ ...tpl, background: bg }, `bg-${key}`);
   const patchImage = (patch: Partial<ImageLayer>, key: string) =>
     image && save({ ...tpl, images: tpl.images.map((x) => (x.id === image.id ? { ...x, ...patch } : x)) }, `${key}:${image.id}`);
+  const patchSocial = (patch: Partial<SocialLayer>, key: string) =>
+    social && save({ ...tpl, socials: tpl.socials.map((x) => (x.id === social.id ? { ...x, ...patch } : x)) }, `${key}:${social.id}`);
   const patchText = (patch: Partial<TextLayer>, key: string) =>
     text && save({ ...tpl, texts: tpl.texts.map((x) => (x.id === text.id ? { ...x, ...patch } : x)) }, `${key}:${text.id}`);
 
@@ -129,6 +135,12 @@ export function Inspector() {
               <span className="layer-text">{x.text || t("text.layer")}</span>
             </button>
           ))}
+          {[...tpl.socials].reverse().map((x) => (
+            <button key={x.id} className={`layer ${x.id === selectedLayer ? "on" : ""}`} onClick={() => set({ selectedLayer: x.id })}>
+              <span className="layer-icons">{x.platforms.slice(0, 4).map((p) => <PlatformIcon key={p} id={p} size={13} />)}</span>
+              {t("social.layer")}
+            </button>
+          ))}
           {[...tpl.images].reverse().map((x) => (
             <button key={x.id} className={`layer ${x.id === selectedLayer ? "on" : ""}`} onClick={() => set({ selectedLayer: x.id })}>
               <LogoThumb asset={x.asset} size={18} />
@@ -167,6 +179,17 @@ export function Inspector() {
           >
             ＋ {t("text.layer")}
           </button>
+          <button
+            className="small"
+            onClick={() => {
+              const withHandle = PLATFORMS.filter((p) => (brandSocials[p.id] ?? "").trim()).map((p) => p.id);
+              const layer = newSocial(tpl, withHandle);
+              save({ ...tpl, socials: [...tpl.socials, layer] }, `add:${layer.id}`);
+              set({ selectedLayer: layer.id });
+            }}
+          >
+            ＋ {t("social.layer")}
+          </button>
           <div className="menu-anchor">
             <button className="small" onClick={() => setLogoMenu(!logoMenu)}>＋ {t("brand.logo")}</button>
             {logoMenu && (
@@ -197,7 +220,8 @@ export function Inspector() {
       {slot && <SlotFields tpl={tpl} slot={slot} patchSlot={patchSlot} save={save} />}
       {text && <TextFields tpl={tpl} layer={text} patchText={patchText} save={save} />}
       {image && <ImageFields tpl={tpl} layer={image} patchImage={patchImage} save={save} />}
-      {!slot && !text && !image && <p className="muted insp-hint">{t("layout.selectHint")}</p>}
+      {social && <SocialFields tpl={tpl} layer={social} patchSocial={patchSocial} save={save} />}
+      {!slot && !text && !image && !social && <p className="muted insp-hint">{t("layout.selectHint")}</p>}
     </aside>
   );
 }
@@ -293,6 +317,85 @@ function SlotFields({
         }}
       >
         🗑 {t("layout.deleteSlot")}
+      </button>
+    </Section>
+  );
+}
+
+function SocialFields({
+  tpl, layer, patchSocial, save,
+}: {
+  tpl: Template;
+  layer: SocialLayer;
+  patchSocial: (patch: Partial<SocialLayer>, key: string) => void;
+  save: (t: Template, key: string) => void;
+}) {
+  const t = useT();
+  const set = useApp((s) => s.set);
+  const handles = useSettings((s) => s.settings.brand.socials);
+  const openSettings = useSettings((s) => s.setOpen);
+  const toggle = (id: string) => {
+    const next = layer.platforms.includes(id) ? layer.platforms.filter((p) => p !== id) : [...layer.platforms, id];
+    if (next.length) patchSocial({ platforms: PLATFORMS.map((p) => p.id).filter((p) => next.includes(p)) }, "platforms");
+  };
+  const missing = layer.platforms.filter((p) => !(handles[p] ?? "").trim());
+  return (
+    <Section title={t("social.selected")}>
+      <Field label={t("social.platforms")}>
+        <div className="platform-chips">
+          {PLATFORMS.map((p) => (
+            <button key={p.id} className={`platform-chip ${layer.platforms.includes(p.id) ? "on" : ""}`} onClick={() => toggle(p.id)} title={p.label}>
+              <PlatformIcon id={p.id} size={15} />
+            </button>
+          ))}
+        </div>
+      </Field>
+      {missing.length > 0 && (
+        <p className="insp-hint warn-text">
+          {t("social.missing")}{" "}
+          <button className="link-btn" onClick={() => openSettings(true)}>{t("social.goSettings")}</button>
+        </p>
+      )}
+      <Field label={t("social.layout")}>
+        <Segmented value={layer.layout} options={[["column", t("social.column")], ["row", t("social.row")]]} onChange={(v) => patchSocial({ layout: v as SocialLayer["layout"] }, "layout")} />
+      </Field>
+      <Field label={t("social.style")}>
+        <Segmented
+          value={layer.style}
+          options={[["pill", t("social.pill")], ["brand", t("social.brand")], ["plain", t("social.plain")]]}
+          onChange={(v) => patchSocial({ style: v as SocialLayer["style"] }, "style")}
+        />
+      </Field>
+      <Field label={t("text.size")} hint={t("text.sizeHint")}>
+        <div className="inline">
+          <input type="range" min={16} max={120} value={layer.size} onChange={(e) => patchSocial({ size: Number(e.target.value) }, "size")} />
+          <b className="num">{layer.size}</b>
+        </div>
+      </Field>
+      {layer.style !== "brand" && (
+        <Field label={t("social.colors")}>
+          <div className="inline wrap">
+            <ColorInput value={layer.color} onChange={(c) => patchSocial({ color: c }, "color")} />
+            <Segmented value={layer.iconColor} options={[["brand", t("social.iconBrand")], ["text", t("social.iconText")]]} onChange={(v) => patchSocial({ iconColor: v as SocialLayer["iconColor"] }, "icon")} />
+          </div>
+        </Field>
+      )}
+      {layer.style === "pill" && (
+        <Field label={t("social.background")}>
+          <div className="inline">
+            <ColorInput value={layer.background} onChange={(c) => patchSocial({ background: c }, "bg")} />
+            <input type="range" min={0.1} max={1} step={0.05} value={layer.opacity} onChange={(e) => patchSocial({ opacity: Number(e.target.value) }, "opacity")} />
+          </div>
+        </Field>
+      )}
+      <button
+        className="small danger-ghost"
+        onClick={() => {
+          save({ ...tpl, socials: tpl.socials.filter((x) => x.id !== layer.id) }, `delete:${Date.now()}`);
+          set({ selectedLayer: null });
+        }}
+      >
+        🗑 {t("social.delete")}
       </button>
     </Section>
   );

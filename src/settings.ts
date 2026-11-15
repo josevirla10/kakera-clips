@@ -50,6 +50,8 @@ export interface Settings {
   brand: {
     handle: string;
     logos: { asset: string; name: string }[];
+    /** Usuario en cada red social (para los banners de redes). */
+    socials: Partial<Record<string, string>>;
   };
 }
 
@@ -74,7 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
     revealAfter: false,
   },
   advanced: { ffmpegDir: null },
-  brand: { handle: "", logos: [] },
+  brand: { handle: "", logos: [], socials: {} },
   subtitles: { engine: "cpu", model: "small", language: "auto" },
 };
 
@@ -86,6 +88,7 @@ export function mergeSettings(saved: unknown): Settings {
     Object.assign(out[section], s[section] ?? {});
   }
   out.editor.aspectLock = { ...DEFAULT_SETTINGS.editor.aspectLock, ...out.editor.aspectLock };
+  out.brand.socials = { ...(out.brand.socials ?? {}) };
   delete (out.general as Record<string, unknown>).accent; // opción antigua, reemplazada por los temas
   if (out.general.theme !== AUTO_THEME && !THEMES.some((t) => t.id === out.general.theme))
     out.general.theme = DEFAULT_SETTINGS.general.theme;

@@ -118,7 +118,7 @@ function withLibrary(s: AppState, library: LibraryFile): Partial<AppState> {
   if (!active) {
     patch.templateId = templates[0].id;
     patch.selectedLayer = null;
-  } else if (s.selectedLayer && ![...active.slots, ...active.images, ...active.texts].some((l) => l.id === s.selectedLayer)) {
+  } else if (s.selectedLayer && ![...active.slots, ...active.images, ...active.socials, ...active.texts].some((l) => l.id === s.selectedLayer)) {
     patch.selectedLayer = null;
   }
   return patch;

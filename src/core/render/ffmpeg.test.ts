@@ -92,6 +92,8 @@ describe.skipIf(!hasFfmpeg)("render real con FFmpeg", () => {
       { id: "game", role: "gameplay", rect: { x: 0.05, y: 0.4, w: 0.9, h: 0.5 }, fit: "contain", style: { radius: 30, border: { width: 6, color: "#ff0000" } } },
       { id: "cam-2", role: "camera", rect: { x: 0.2, y: 0.05, w: 0.6, h: 0.3 }, fit: "contain", style: { radius: 9999 } },
     ],
+    socials: [{ id: "redes", platforms: ["twitch", "tiktok"], rect: { x: 0.1, y: 0.92, w: 0.8, h: 0.06 }, layout: "row", style: "pill",
+      size: 40, color: "#ffffff", background: "#000000", opacity: 0.6, iconColor: "brand" }],
     images: [{ id: "logo", asset: "abc.png", rect: { x: 0.7, y: 0.9, w: 0.25, h: 0.06 }, opacity: 0.8, radius: 0, fit: "contain" }],
     texts: [
       { id: "title", text: "{title}", rect: { x: 0.05, y: 0.36, w: 0.9, h: 0.03 }, font: "Montserrat", size: 60, weight: 900,

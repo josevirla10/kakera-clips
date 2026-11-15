@@ -40,6 +40,9 @@ function Thumb({ t }: { t: Template }) {
       {t.images.map((x) => (
         <rect key={x.id} x={x.rect.x * W} y={x.rect.y * H} width={x.rect.w * W} height={x.rect.h * H} rx={2} fill="#ffd60a" fillOpacity={0.35} stroke="#ffd60a" strokeWidth={0.8} strokeDasharray="2 1.5" />
       ))}
+      {t.socials.map((x) => (
+        <rect key={x.id} x={x.rect.x * W + 3} y={x.rect.y * H} width={Math.max(4, x.rect.w * W - 6)} height={x.rect.h * H} rx={3} fill="#000" fillOpacity={0.55} stroke="#fff" strokeWidth={0.6} />
+      ))}
       {t.texts.map((x) => (
         <rect key={x.id} x={x.rect.x * W + 4} y={(x.rect.y + x.rect.h / 2) * H - 3} width={Math.max(4, x.rect.w * W - 8)} height={6} rx={3} fill={x.color} fillOpacity={0.9} />
       ))}

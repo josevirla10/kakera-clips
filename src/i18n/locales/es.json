@@ -385,5 +385,26 @@
     "found": "✓ Cámara detectada",
     "notFound": "No se encontró ninguna cara",
     "error": "No se pudo analizar el video"
+  },
+  "social": {
+    "layer": "Redes",
+    "selected": "Banner de redes",
+    "platforms": "Redes que se muestran",
+    "missing": "Algunas redes no tienen usuario y no se verán.",
+    "goSettings": "Escribirlos en Marca",
+    "layout": "Disposición",
+    "column": "Columna",
+    "row": "Fila",
+    "style": "Estilo",
+    "pill": "Etiqueta",
+    "brand": "Colores de marca",
+    "plain": "Sin fondo",
+    "colors": "Texto e iconos",
+    "iconBrand": "Iconos de color",
+    "iconText": "Iconos lisos",
+    "background": "Fondo de la etiqueta",
+    "delete": "Quitar banner de redes",
+    "handles": "Tus redes",
+    "handlesHint": "Escribe tu usuario tal como quieres que aparezca. Se usa en los banners «＋ Redes»; las vacías no se muestran."
   }
 }

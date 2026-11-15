@@ -11,14 +11,14 @@ import {
   slotPx,
   sourcePx,
 } from "../geometry";
-import type { ImageLayer, SourceCrops, Template, TextLayer, VideoInfo } from "../template/types";
+import type { ImageLayer, SocialLayer, SourceCrops, Template, TextLayer, VideoInfo } from "../template/types";
 import type { Bitrate } from "./presets";
 import { zoomExpr, type Zoom } from "../segments";
 
 /** Imagen auxiliar que el frontend genera (máscara de esquinas o borde) para un slot. */
 export interface AssetSpec {
   key: string;
-  kind: "mask" | "border" | "text" | "image" | "shadow";
+  kind: "mask" | "border" | "text" | "image" | "shadow" | "social";
   w: number;
   h: number;
   radius: number;
@@ -28,6 +28,8 @@ export interface AssetSpec {
   text?: TextLayer;
   /** Solo para kind "image". */
   image?: ImageLayer;
+  /** Solo para kind "social". */
+  social?: SocialLayer;
   /** Solo para kind "shadow". */
   shadow?: { blur: number; opacity: number };
 }
@@ -58,6 +60,10 @@ export function requiredAssets(t: Template): AssetSpec[] {
   for (const layer of t.images) {
     const px = rectPx(t, layer.rect);
     out.push({ key: `${layer.id}-img`, kind: "image", w: px.w, h: px.h, radius: 0, image: layer });
+  }
+  for (const layer of t.socials) {
+    const px = rectPx(t, layer.rect);
+    out.push({ key: `${layer.id}-social`, kind: "social", w: px.w, h: px.h, radius: 0, social: layer });
   }
   for (const layer of t.texts) {
     const px = rectPx(t, layer.rect);
@@ -215,7 +221,7 @@ export function buildFilterGraph(
     }
   });
 
-  // Imágenes y textos: PNG generados con el mismo código que la vista previa
+  // Imágenes, redes y textos: PNG generados con el mismo código que la vista previa
   t.images.forEach((layer, i) => {
     const idx = assetInput(`${layer.id}-img`);
     if (idx === undefined) return;
@@ -223,6 +229,14 @@ export function buildFilterGraph(
     f.push(`[${idx}:v]format=rgba[im${i}]`);
     f.push(`${last}[im${i}]overlay=${px.x}:${px.y}:format=auto[ci${i}]`);
     last = `[ci${i}]`;
+  });
+  t.socials.forEach((layer, i) => {
+    const idx = assetInput(`${layer.id}-social`);
+    if (idx === undefined) return;
+    const px = rectPx(t, layer.rect);
+    f.push(`[${idx}:v]format=rgba[so${i}]`);
+    f.push(`${last}[so${i}]overlay=${px.x}:${px.y}:format=auto[cso${i}]`);
+    last = `[cso${i}]`;
   });
   t.texts.forEach((layer, i) => {
     const idx = assetInput(`${layer.id}-text`);

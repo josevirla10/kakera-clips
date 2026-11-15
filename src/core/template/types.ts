@@ -77,6 +77,23 @@ export const ImageLayer = z.object({
 });
 export type ImageLayer = z.infer<typeof ImageLayer>;
 
+/** Banner de redes sociales: icono + usuario (del brand kit) de cada red elegida. */
+export const SocialLayer = z.object({
+  id: z.string(),
+  platforms: z.array(z.string()).min(1),
+  rect: NormRect,
+  layout: z.enum(["row", "column"]).default("column"),
+  /** pill = etiqueta del color elegido · brand = color de cada marca · plain = sin fondo */
+  style: z.enum(["pill", "brand", "plain"]).default("pill"),
+  size: z.number().min(10).max(200).default(44),
+  color: z.string().default("#ffffff"),
+  background: z.string().default("#000000"),
+  opacity: z.number().min(0).max(1).default(0.6),
+  /** Icono en el color de su marca o en el color del texto. */
+  iconColor: z.enum(["brand", "text"]).default("brand"),
+});
+export type SocialLayer = z.infer<typeof SocialLayer>;
+
 /** Estilo y zona de los subtítulos automáticos (el texto viene de la transcripción). */
 export const Captions = z.object({
   mode: z.enum(["karaoke", "word", "phrase"]).default("karaoke"),
@@ -98,6 +115,8 @@ export const Template = z.object({
   slots: z.array(Slot).min(1),
   /** Imágenes (logos), por encima de los slots y por debajo de los textos. */
   images: z.array(ImageLayer).default([]),
+  /** Banners de redes sociales (encima de las imágenes, debajo de los textos). */
+  socials: z.array(SocialLayer).default([]),
   /** Textos, siempre por encima de todo. */
   texts: z.array(TextLayer).default([]),
   /** Subtítulos automáticos (opcional; si falta se usa el estilo por defecto). */

@@ -24,6 +24,7 @@
     "@tauri-apps/plugin-opener": "^2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "simple-icons": "^15.22.0",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
