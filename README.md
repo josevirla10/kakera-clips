@@ -1,18 +1,30 @@
-# Kakera Clips
+<p align="center">
+  <img src="docs/logo.png" alt="Kakera Clips" width="220">
+</p>
 
-Editor de escritorio para Windows que convierte tus streams en clips verticales 9:16 para TikTok, YouTube Shorts e Instagram Reels, combinando cámara y gameplay con plantillas.
+<h1 align="center">Kakera Clips</h1>
+
+<p align="center">
+  Editor de escritorio para Windows que convierte tus streams en clips verticales 9:16<br>
+  para TikTok, YouTube Shorts e Instagram Reels, combinando cámara y gameplay con plantillas.
+</p>
 
 ## Características
-- Plantillas de cámara + gameplay: Split clásico, Cam flotante, Fondo blur, Reacción y 50/50
-- Editor de recortes sobre el video original: rueda para hacer zoom, proporción de la plantilla, imán y aviso de baja calidad
-- Vista previa 9:16 en vivo, idéntica al render final, con zonas seguras de cada plataforma
+- **Plantillas de cámara + gameplay**: Split clásico, Cam flotante, Fondo blur, Reacción y 50/50
+- **Editor de diseño**: mueve y redimensiona los espacios sobre el 9:16 con imán y guías, esquinas hasta círculo, bordes, fondo de color o desenfocado, capas, deshacer y rehacer
+- **Tus propias plantillas**: duplica, renombra y elimina; las de fábrica se pueden editar y restablecer con ↺
+- **Memoria por plantilla**: cada una recuerda dónde marcaste la cámara y el gameplay, también al cerrar la app
+- **Editor de recortes** sobre el video original: rueda para agrandar o reducir, proporción de la plantilla, imán y aviso de baja calidad
+- **Línea de tiempo** con el clip editable: arrastrar, recortar los bordes, zoom y mini-mapa para VODs largos
+- **Vista previa 9:16 en vivo**, idéntica al render final, con zonas seguras de cada plataforma
+- **Presets de exportación** (Calidad máxima, TikTok, Shorts, Reels, Ligero ≤10 MB) y **cola** para exportar varios clips o destinos de una vez
 - Exportación con FFmpeg y aceleración por GPU (NVENC, AMF, QuickSync) o CPU
-- Multidioma (español e inglés) y configuración persistente
+- **Multidioma** (español e inglés) y **temas** (claros y oscuros, o automático según Windows)
 
 ## Requisitos
 - Windows 10/11
 - [Node.js](https://nodejs.org) 20+ y [Rust](https://rustup.rs)
-- [FFmpeg](https://ffmpeg.org) en el PATH (o configurado en Ajustes → Avanzado)
+- [FFmpeg](https://ffmpeg.org) en el PATH (o configurado en Configuración → Avanzado)
 
 ## Desarrollo
 ```bash
@@ -24,6 +36,9 @@ npm run tauri build # instalador
 
 ## Agregar un idioma
 Copia `src/i18n/locales/en.json` como `src/i18n/locales/<código>.json`, traduce los textos y cambia `_meta`. Se detecta automáticamente.
+
+## Agregar un tema
+Copia cualquier archivo de `src/themes/` con otro nombre, cambia `_meta.name` y los colores. Se detecta automáticamente.
 
 ## Stack
 Tauri 2 · React 19 · TypeScript · Zustand · Zod · FFmpeg
