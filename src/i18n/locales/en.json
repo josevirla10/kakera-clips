@@ -150,7 +150,7 @@
       "forgetAll": "Forget all",
       "forgetConfirm": "Forget the saved crops of every template?",
       "previewQuality": "Preview quality",
-      "previewQualityHint": "Automatic: as sharp as the panel size on your screen. High: always at the clip resolution. Performance: lighter for slow PCs or 4K videos. The exported clip is always full quality.",
+      "previewQualityHint": "Sharpness of the 9:16 frame on the right. Automatic: as sharp as the panel on your screen. High: always at the clip resolution. Performance: lighter on the GPU. Is the video stuttering? Use ⚡ Light video in the Original panel. The exported clip is always full quality.",
       "pqAuto": "Automatic",
       "pqHigh": "High",
       "pqPerformance": "Performance"
@@ -381,8 +381,8 @@
     "creating": "Creating a compatible preview…",
     "why": "This format can't be previewed directly. Export will use the original video at full quality.",
     "failed": "Could not create the preview.",
-    "light": "Light preview",
-    "lightTip": "Uses a light copy (540p) so the preview runs smoothly with heavy videos (4K, etc.). Export always uses the original."
+    "light": "Light video",
+    "lightTip": "Is the video stuttering? Uses a light copy (540p) so it plays smoothly while editing (useful with 4K, VP9, AV1…). Affects both panels; export always uses the original."
   },
   "cuts": {
     "addTip": "Cut here: from this point you can use another template or a zoom",

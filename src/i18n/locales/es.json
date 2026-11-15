@@ -150,7 +150,7 @@
       "forgetAll": "Olvidar todos",
       "forgetConfirm": "¿Olvidar los recortes guardados de todas las plantillas?",
       "previewQuality": "Calidad de la vista previa",
-      "previewQualityHint": "Automática: tan nítida como el tamaño del panel en tu pantalla. Alta: siempre a la resolución del clip. Rendimiento: más ligera para equipos lentos o videos 4K. El clip exportado sale siempre a calidad completa.",
+      "previewQualityHint": "Nitidez del 9:16 de la derecha. Automática: tan nítida como el panel en tu pantalla. Alta: siempre a la resolución del clip. Rendimiento: más ligera para la GPU. ¿El video va a tirones? Usa ⚡ Video ligero en el panel Original. El clip exportado sale siempre a calidad completa.",
       "pqAuto": "Automática",
       "pqHigh": "Alta",
       "pqPerformance": "Rendimiento"
@@ -381,8 +381,8 @@
     "creating": "Creando vista previa compatible…",
     "why": "Este formato no se puede previsualizar directamente. La exportación usará el video original, con toda su calidad.",
     "failed": "No se pudo crear la vista previa.",
-    "light": "Vista previa ligera",
-    "lightTip": "Usa una copia ligera (540p) para que la vista previa vaya fluida con videos pesados (4K, etc.). La exportación usa siempre el original."
+    "light": "Video ligero",
+    "lightTip": "¿El video va a tirones? Usa una copia ligera (540p) para reproducirlo fluido mientras editas (útil con 4K, VP9, AV1…). Afecta a los dos paneles; la exportación usa siempre el original."
   },
   "cuts": {
     "addTip": "Cortar aquí: desde este punto puedes usar otra plantilla o un zoom",
