@@ -48,7 +48,7 @@ function Thumb({ t }: { t: Template }) {
 }
 
 export function TemplatePicker() {
-  const { templates, templateId, setTemplate, memory, resetTemplate, library } = useApp();
+  const { templates, templateId, assignTemplate: setTemplate, memory, resetTemplate, library } = useApp();
   const changed = (id: string) => isCustomized(memory, id) || !!library.overrides[id];
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const doImport = async () => {

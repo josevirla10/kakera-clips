@@ -4,6 +4,7 @@ import { coverSource, roleAspect, slotPx, sourcePx, upscaleFactor } from "../cor
 import type { NormRect, SourceRole } from "../core/template/types";
 import { useT } from "../i18n";
 import { useSettings } from "../settings";
+import { createProxyForCurrent, useProxy } from "../proxy";
 import { useApp, useTemplate } from "../store";
 
 const ROLE_COLOR: Record<SourceRole, string> = { camera: "var(--cam)", gameplay: "var(--game)" };
@@ -177,7 +178,9 @@ export function SourceView() {
           src={videoSrc}
           onPlay={() => set({ playing: true })}
           onPause={() => set({ playing: false })}
+          onError={() => createProxyForCurrent()}
         />
+        <ProxyOverlay />
         <div
           className="crop-layer"
           ref={layerRef}
@@ -267,7 +270,25 @@ function DimMask({ rects }: { rects: NormRect[] }) {
 
 function CropToolbar({ roles, active }: { roles: SourceRole[]; active: SourceRole | null }) {
   const t = useT();
-  const { set, resetRole, fitCrop, crops, info } = useApp();
+  const { set, resetRole, fitCrop, crops, info, setCrop } = useApp();
+  const [detecting, setDetecting] = useState<"idle" | "busy" | "none" | "ok" | "error">("idle");
+  const detect = async () => {
+    setDetecting("busy");
+    try {
+      // MediaPipe se carga solo al usarlo (no retrasa el arranque de la app)
+      const { detectCameraCrop } = await import("../detect-camera");
+      const crop = await detectCameraCrop();
+      if (crop) {
+        setCrop("camera", crop);
+        set({ selectedRole: "camera" });
+      }
+      setDetecting(crop ? "ok" : "none");
+    } catch (e) {
+      console.error("detectar cámara", e);
+      setDetecting("error");
+    }
+    setTimeout(() => setDetecting("idle"), 3500);
+  };
   const aspectLock = useSettings((s) => s.settings.editor.aspectLock);
   const update = useSettings((s) => s.update);
   const template = useTemplate();
@@ -300,6 +321,14 @@ function CropToolbar({ roles, active }: { roles: SourceRole[]; active: SourceRol
         />
         {t("crop.lockAspect")}
       </label>
+      {roles.includes("camera") && (
+        <button className="small" onClick={detect} disabled={detecting === "busy" || !info} title={t("detect.tip")}>
+          {detecting === "busy" ? t("detect.busy") : `🎯 ${t("detect.button")}`}
+        </button>
+      )}
+      {detecting === "ok" && <span className="badge ok-badge">{t("detect.found")}</span>}
+      {detecting === "none" && <span className="badge warn">{t("detect.notFound")}</span>}
+      {detecting === "error" && <span className="badge warn">{t("detect.error")}</span>}
       <button className="small" onClick={() => fitCrop(target)} title={t("crop.fitTip")}>{t("crop.fit")}</button>
       <button className="small" onClick={() => resetRole(target)} title={t("crop.resetTip")}>{t("crop.reset")}</button>
       {up > 1.5 && (
@@ -308,6 +337,30 @@ function CropToolbar({ roles, active }: { roles: SourceRole[]; active: SourceRol
         </span>
       )}
       <span className="shortcuts">{t("crop.shortcuts")}</span>
+    </div>
+  );
+}
+
+/** Aviso mientras se crea la vista previa compatible (o si falló). */
+function ProxyOverlay() {
+  const t = useT();
+  const { state, progress, error } = useProxy();
+  if (state !== "creating" && state !== "failed") return null;
+  return (
+    <div className="proxy-overlay">
+      {state === "creating" ? (
+        <>
+          <b>{t("proxy.creating")}</b>
+          <small>{t("proxy.why")}</small>
+          <div className="bar"><div style={{ width: `${progress * 100}%` }} /></div>
+          <span>{Math.round(progress * 100)}%</span>
+        </>
+      ) : (
+        <>
+          <b>{t("proxy.failed")}</b>
+          <small>{error}</small>
+        </>
+      )}
     </div>
   );
 }

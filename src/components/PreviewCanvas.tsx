@@ -6,7 +6,8 @@ import { drawImageLayer, getImage } from "../core/images";
 import { useT, type TKey } from "../i18n";
 import { useSettings } from "../settings";
 import { LayoutEditor } from "./LayoutEditor";
-import { useApp, useTemplate } from "../store";
+import { segmentsOf, useApp, useTemplate } from "../store";
+import { segmentAt, zoomAt } from "../core/segments";
 
 /** Zonas que la interfaz de TikTok/Shorts/Reels suele tapar (aproximado). */
 const SAFE_ZONES: { x: number; y: number; w: number; h: number; label: TKey }[] = [
@@ -51,7 +52,12 @@ export function PreviewCanvas() {
     const loop = () => {
       const { template, crops, info, videoEl, clipTitle, handle } = state.current;
       if (info && videoEl) {
-        drawFrame(ctx, videoEl, info, template, crops, { title: clipTitle, handle });
+        // Zoom de énfasis del tramo actual (misma curva que la exportación)
+        const app = useApp.getState();
+        const segs = segmentsOf(app);
+        const seg = segs[segmentAt(segs, videoEl.currentTime)];
+        const zoom = seg.zoom && videoEl.currentTime >= app.inPoint ? { role: seg.zoom.role, z: zoomAt(seg.zoom.factor, videoEl.currentTime - seg.start) } : undefined;
+        drawFrame(ctx, videoEl, info, template, crops, { title: clipTitle, handle }, zoom);
         if (state.current.captionWords) drawCaptionsAt(ctx, template, state.current.captionWords, videoEl.currentTime);
       }
       else {

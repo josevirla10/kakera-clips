@@ -246,3 +246,70 @@ pub fn unique_path(path: String, reserved: Vec<String>) -> String {
         .map(|p| p.to_string_lossy().to_string())
         .unwrap_or(path)
 }
+
+/// Copia ligera (540p, H.264, keyframe por segundo) para previsualizar videos que el
+/// reproductor no abre (MKV, HEVC...). Se reutiliza si ya existe. La exportación usa el original.
+#[tauri::command]
+pub async fn make_proxy(app: AppHandle, path: String, duration: f64) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::hash::{Hash, Hasher};
+        let meta = std::fs::metadata(&path).map_err(|e| e.to_string())?;
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        path.hash(&mut h);
+        meta.len().hash(&mut h);
+        meta.modified().ok().hash(&mut h);
+        let dir = std::env::temp_dir().join("kakera-clips");
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let out = dir.join(format!("proxy-{:016x}.mp4", h.finish()));
+        if out.exists() {
+            return Ok(out.to_string_lossy().to_string());
+        }
+        let tmp = out.with_extension("part.mp4");
+        let mut child = command(bin(&app, "ffmpeg"))
+            .args(["-hide_banner", "-y", "-nostats", "-progress", "pipe:1", "-i", &path,
+                   "-map", "0:v:0", "-map", "0:a:0?", "-vf", "scale=-2:540",
+                   "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26", "-g", "30", "-pix_fmt", "yuv420p",
+                   "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"])
+            .arg(&tmp)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| "ffmpeg_missing".to_string())?;
+        let stdout = child.stdout.take().unwrap();
+        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            if let Some(v) = line.strip_prefix("out_time_us=") {
+                if let Ok(us) = v.trim().parse::<f64>() {
+                    let p = if duration > 0.0 { (us / 1e6 / duration).clamp(0.0, 1.0) } else { 0.0 };
+                    let _ = app.emit("proxy-progress", p);
+                }
+            }
+        }
+        if !child.wait().map(|s| s.success()).unwrap_or(false) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err("proxy_failed".into());
+        }
+        std::fs::rename(&tmp, &out).map_err(|e| e.to_string())?;
+        Ok(out.to_string_lossy().to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Un fotograma del video como PNG (960 px de ancho), para analizarlo en el frontend
+/// (detección de cámara). Funciona con cualquier formato que FFmpeg lea.
+#[tauri::command]
+pub async fn grab_frame(app: AppHandle, path: String, time: f64) -> Result<tauri::ipc::Response, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let out = command(bin(&app, "ffmpeg"))
+            .args(["-hide_banner", "-loglevel", "error", "-ss", &format!("{:.3}", time.max(0.0)), "-i", &path,
+                   "-frames:v", "1", "-vf", "scale=960:-2", "-f", "image2pipe", "-vcodec", "png", "-"])
+            .output()
+            .map_err(|_| "ffmpeg_missing".to_string())?;
+        if !out.status.success() || out.stdout.is_empty() {
+            return Err("frame_failed".into());
+        }
+        Ok(tauri::ipc::Response::new(out.stdout))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}

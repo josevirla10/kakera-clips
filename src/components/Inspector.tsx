@@ -264,6 +264,18 @@ function SlotFields({
           )}
         </div>
       </Field>
+      <Field label={t("layout.shadow")}>
+        <div className="inline">
+          <input
+            type="range" min={0} max={80} value={slot.style.shadow?.blur ?? 0}
+            onChange={(e) => {
+              const blur = Number(e.target.value);
+              patchSlot({ style: { ...slot.style, shadow: blur ? { blur, opacity: slot.style.shadow?.opacity ?? 0.6 } : undefined } }, "shadow");
+            }}
+          />
+          <b className="num">{slot.style.shadow?.blur ?? 0}</b>
+        </div>
+      </Field>
       <Field label={t("layout.order")}>
         <div className="btn-row">
           <button className="small" onClick={() => save(reorderSlot(tpl, slot.id, "front"), `order:${slot.id}`)} title={t("layout.toFront")}>⇈</button>

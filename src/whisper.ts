@@ -45,8 +45,8 @@ export const useWhisper = create<WhisperState>((set, get) => ({
   progress: 0,
   error: null,
   refresh: async () => {
-    const s = await invoke<{ engines: EngineId[]; models: ModelId[] }>("whisper_status").catch(() => ({ engines: [], models: [] }));
-    set({ engines: s.engines, models: s.models });
+    const s = await invoke<{ engines: EngineId[]; models: ModelId[] } | null>("whisper_status").catch(() => null);
+    set({ engines: s?.engines ?? [], models: s?.models ?? [] });
   },
   download: async (id) => {
     set((s) => ({ downloads: { ...s.downloads, [id]: { received: 0, total: 0 } }, errors: { ...s.errors, [id]: "" } }));

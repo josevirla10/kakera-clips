@@ -9,14 +9,17 @@ import {
   coverSource,
   effectiveRadius,
   rectPx,
+  shadowOffsetY,
+  shadowPad,
   slotPx,
   sourcePx,
 } from "../geometry";
 import type { AssetSpec } from "../render/ffmpeg";
-import type { SourceCrops, Template, VideoInfo } from "../template/types";
+import type { SourceCrops, SourceRole, Template, VideoInfo } from "../template/types";
 import { drawCaption, drawTextLayer, loadTextFont, type TextVars } from "../text";
 import { DEFAULT_CAPTIONS, groupCues, stateAt, type Word } from "../captions";
 import { drawImageLayer, ensureImage, getImage } from "../images";
+import { zoomRect } from "../segments";
 
 let blurCanvas: HTMLCanvasElement | null = null;
 
@@ -69,6 +72,8 @@ export function drawFrame(
   t: Template,
   crops: SourceCrops,
   vars: TextVars = {},
+  /** Zoom de énfasis activo: acercamiento `z` sobre los slots de ese rol. */
+  zoom?: { role: SourceRole; z: number },
 ) {
   const W = t.canvas.w;
   const H = t.canvas.h;
@@ -102,7 +107,9 @@ export function drawFrame(
   for (const slot of t.slots) {
     const px = slotPx(t, slot);
     const r = effectiveRadius(slot.style.radius, px.w, px.h);
-    const src = sourcePx(crops[slot.role], info.width, info.height);
+    const base = sourcePx(crops[slot.role], info.width, info.height);
+    const src = zoom && zoom.role === slot.role && zoom.z > 1.0001 ? zoomRect(base, zoom.z) : base;
+    if (slot.style.shadow && slot.style.shadow.blur > 0) drawSlotShadow(ctx, px.x, px.y, px.w, px.h, r, slot.style.shadow);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(px.x, px.y, px.w, px.h, r);
@@ -129,6 +136,28 @@ export function drawFrame(
   for (const layer of t.texts) drawTextLayer(ctx, layer, rectPx(t, layer.rect), vars);
 }
 
+/**
+ * Sombra de un slot: se dibuja un rectángulo fuera del lienzo y solo su sombra cae en (x, y).
+ * Así el mismo dibujo sirve para la vista previa y para el PNG de exportación.
+ */
+function drawSlotShadow(
+  ctx: CanvasRenderingContext2D,
+  x: number, y: number, w: number, h: number, r: number,
+  shadow: { blur: number; opacity: number },
+) {
+  const FAR = 100000;
+  ctx.save();
+  ctx.shadowColor = `rgba(0, 0, 0, ${shadow.opacity})`;
+  ctx.shadowBlur = shadow.blur;
+  ctx.shadowOffsetX = FAR;
+  ctx.shadowOffsetY = shadowOffsetY(shadow.blur);
+  ctx.fillStyle = "#000";
+  ctx.beginPath();
+  ctx.roundRect(x - FAR, y, w, h, r);
+  ctx.fill();
+  ctx.restore();
+}
+
 function strokeBorder(
   ctx: CanvasRenderingContext2D,
   x: number, y: number, w: number, h: number,
@@ -151,7 +180,10 @@ export async function renderAssetPng(spec: AssetSpec, vars: TextVars = {}): Prom
   c.width = spec.w;
   c.height = spec.h;
   const ctx = c.getContext("2d")!;
-  if (spec.kind === "image" && spec.image) {
+  if (spec.kind === "shadow" && spec.shadow) {
+    const p = shadowPad(spec.shadow.blur);
+    drawSlotShadow(ctx, p, p, spec.w - 2 * p, spec.h - 2 * p, spec.radius, spec.shadow);
+  } else if (spec.kind === "image" && spec.image) {
     drawImageLayer(ctx, spec.image, { x: 0, y: 0, w: spec.w, h: spec.h }, await ensureImage(spec.image.asset));
   } else if (spec.kind === "text" && spec.text) {
     await loadTextFont(spec.text);

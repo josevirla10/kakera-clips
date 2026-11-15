@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { slotPx, sourcePx } from "../geometry";
-import { DEFAULT_CROPS, PRESETS } from "../template/presets";
+import { DEFAULT_CROPS, PRESETS, scaleTemplate } from "../template/presets";
 import { Template } from "../template/types";
 import { buildFilterGraph, buildRenderArgs, requiredAssets } from "./ffmpeg";
 import { findPreset, outputSize, presetBitrate } from "./presets";
@@ -47,9 +47,9 @@ describe("filter graph", () => {
     expect(g).toContain("[vout]");
   });
 
-  it("cam flotante pide máscara circular y borde", () => {
+  it("cam flotante pide sombra, máscara circular y borde", () => {
     const keys = requiredAssets(PRESETS[1]).map((a) => a.key);
-    expect(keys).toEqual(["cam-mask", "cam-border"]);
+    expect(keys).toEqual(["cam-shadow", "cam-mask", "cam-border"]);
   });
 });
 
@@ -154,5 +154,50 @@ describe.skipIf(!hasFfmpeg)("render real con FFmpeg", () => {
       return out[0] > 180 && out[1] < 80 && out[2] < 80;
     };
     expect([redAt(0.25), redAt(0.75), redAt(1.25)]).toEqual([false, true, false]);
+  }, 60_000);
+
+  it("zoom de énfasis: el gameplay se acerca con la animación (zoompan)", () => {
+    const t = PRESETS.find((p) => p.id === "half-half")!;
+    const render = (name: string, zoom?: { role: "gameplay"; factor: number }) => {
+      const output = join(dir, name);
+      const args = buildRenderArgs({
+        template: t, crops: DEFAULT_CROPS, video: { ...VIDEO, fps: 30 }, input, output,
+        start: 0, end: 1, fps: 30, encoder: "libx264", assets: {}, zoom, noAudio: true,
+      });
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args]);
+      return output;
+    };
+    const plain = render("nozoom.mp4");
+    const zoomed = render("zoom.mp4", { role: "gameplay", factor: 2 });
+    // Diferencia media entre ambos en la mitad inferior (gameplay): ~0 al principio, grande al final
+    const diffAt = (time: number) => {
+      const frame = (f: string) => execFileSync("ffmpeg", ["-loglevel", "error", "-ss", String(time), "-i", f, "-frames:v", "1",
+        "-vf", "crop=1080:960:0:960,scale=54:48", "-f", "rawvideo", "-pix_fmt", "gray", "-"]);
+      const a = frame(plain);
+      const b = frame(zoomed);
+      let d = 0;
+      for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]);
+      return d / a.length;
+    };
+    expect(diffAt(0)).toBeLessThan(4);
+    expect(diffAt(0.8)).toBeGreaterThan(15);
+    // Sin audio
+    const streams = execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", zoomed]).toString().trim();
+    expect(streams).toBe("video");
+  }, 60_000);
+
+  it("Shorts 1440p: la plantilla escalada sale a 1440×2560", () => {
+    const t = scaleTemplate(PRESETS.find((p) => p.id === "floating-cam")!, 2560 / 1920);
+    const assets: Record<string, string> = {};
+    for (const a of requiredAssets(t)) assets[a.key] = asset(`hq-${a.key}`, a.w, a.h);
+    const output = join(dir, "shorts1440.mp4");
+    const preset = findPreset("shorts1440");
+    const args = buildRenderArgs({
+      template: t, crops: DEFAULT_CROPS, video: VIDEO, input, output, start: 0, end: 1, fps: 30, encoder: "libx264",
+      assets, bitrate: presetBitrate(preset, 1, 192), outSize: outputSize(preset, t.canvas),
+    });
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args]);
+    const j = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "json", output]).toString());
+    expect(j.streams[0]).toMatchObject({ width: 1440, height: 2560 });
   }, 60_000);
 });

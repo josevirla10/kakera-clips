@@ -16,6 +16,7 @@ import {
 import { parseMemory, seedCrops, type MemoryFile } from "./core/template/memory";
 import { DEFAULT_CROPS, PRESETS } from "./core/template/presets";
 import type { Word } from "./core/captions";
+import { buildSegments, segmentAt, type Cut, type Segment, type Zoom } from "./core/segments";
 import type { NormRect, SourceCrops, SourceRole, Template, VideoInfo } from "./core/template/types";
 import { getSettings } from "./settings";
 
@@ -54,6 +55,12 @@ interface AppState {
   subsPanel: boolean;
   /** Título del clip: rellena {title} en los textos de la plantilla. */
   clipTitle: string;
+  /** Cortes dentro del clip (cambio de plantilla / zoom). */
+  cuts: Cut[];
+  /** Plantilla del tramo inicial cuando hay cortes (sin cortes manda `templateId`). */
+  baseTemplateId: string | null;
+  /** Zoom de énfasis del tramo inicial. */
+  baseZoom?: Zoom;
   /** Modo "Editar diseño" sobre el 9:16. */
   editMode: boolean;
   selectedLayer: string | null;
@@ -83,6 +90,13 @@ interface AppState {
   undo: () => void;
   redo: () => void;
   duplicateTemplate: (id: string, name: string) => void;
+  /** Corta en el cabezal: desde ahí cambia la plantilla (empieza igual que la actual). */
+  addCut: () => void;
+  updateCut: (id: string, patch: Partial<Cut>) => void;
+  removeCut: (id: string) => void;
+  setBaseZoom: (zoom: Zoom | undefined) => void;
+  /** Elegir plantilla desde la lista: se asigna al tramo donde está el cabezal. */
+  assignTemplate: (id: string) => void;
   /** Añade una plantilla (p. ej. importada de .kclip) como propia, con id nuevo, y la activa. */
   addCustomTemplate: (t: Template) => void;
   deleteTemplate: (id: string) => void;
@@ -128,6 +142,9 @@ export const useApp = create<AppState>((set, get) => ({
   videoEl: null,
   selectedRole: null,
   clipTitle: "",
+  cuts: [],
+  baseTemplateId: null,
+  baseZoom: undefined,
   transcript: null,
   showCaptions: true,
   subsPanel: false,
@@ -146,6 +163,9 @@ export const useApp = create<AppState>((set, get) => ({
         videoSrc: src,
         info,
         transcript: s.transcript?.path === path ? s.transcript : null,
+        cuts: [],
+        baseTemplateId: null,
+        baseZoom: undefined,
         crops: saved ?? seedCrops(s.crops, findTemplate(s, s.templateId), locks(), info),
         inPoint: 0,
         outPoint: Math.min(info.duration, getSettings().editor.defaultClipLength),
@@ -244,6 +264,30 @@ export const useApp = create<AppState>((set, get) => ({
         historyKey: null,
       };
     }),
+  addCut: () =>
+    set((s) => {
+      const t = s.currentTime;
+      if (t <= s.inPoint + 0.25 || t >= s.outPoint - 0.25 || s.cuts.some((c) => Math.abs(c.time - t) < 0.25)) return {};
+      const cut: Cut = { id: `cut-${Date.now()}`, time: t, templateId: s.templateId };
+      return { cuts: [...s.cuts, cut].sort((a, b) => a.time - b.time), baseTemplateId: s.baseTemplateId ?? s.templateId };
+    }),
+  updateCut: (id, patch) => set((s) => ({ cuts: s.cuts.map((c) => (c.id === id ? { ...c, ...patch } : c)).sort((a, b) => a.time - b.time) })),
+  removeCut: (id) =>
+    set((s) => {
+      const cuts = s.cuts.filter((c) => c.id !== id);
+      return { cuts, baseTemplateId: cuts.length ? s.baseTemplateId : null };
+    }),
+  setBaseZoom: (baseZoom) => set({ baseZoom }),
+  assignTemplate: (id) => {
+    const s = get();
+    if (s.cuts.length) {
+      const segs = segmentsOf(s);
+      const seg = segs[segmentAt(segs, s.currentTime)];
+      if (seg.cutId) s.updateCut(seg.cutId, { templateId: id });
+      else set({ baseTemplateId: id });
+    }
+    get().setTemplate(id);
+  },
   addCustomTemplate: (t) =>
     set((s) => {
       const { lib, id } = duplicateTemplate(s.library, t, t.name);
@@ -274,6 +318,11 @@ export const useApp = create<AppState>((set, get) => ({
   },
 }));
 
+/** Tramos del clip actual según los cortes. */
+export function segmentsOf(s: Pick<AppState, "cuts" | "baseTemplateId" | "templateId" | "baseZoom" | "inPoint" | "outPoint">): Segment[] {
+  return buildSegments(s.cuts, { templateId: s.baseTemplateId ?? s.templateId, zoom: s.baseZoom }, s.inPoint, s.outPoint);
+}
+
 export const useTemplate = () =>
   useApp((s) => s.templates.find((t) => t.id === s.templateId) ?? s.templates[0]);
 
@@ -296,3 +345,11 @@ function persistOnChange<T>(pick: (s: AppState) => T, command: string) {
 }
 persistOnChange((s) => s.memory, "save_memory");
 persistOnChange((s) => s.library, "save_templates");
+
+// Con cortes, la plantilla activa sigue al cabezal: al pasar a otro tramo se cambia sola.
+useApp.subscribe((s, prev) => {
+  if (!s.cuts.length || (s.currentTime === prev.currentTime && s.cuts === prev.cuts)) return;
+  const segs = segmentsOf(s);
+  const want = segs[segmentAt(segs, s.currentTime)].templateId;
+  if (want !== s.templateId && s.templates.some((t) => t.id === want)) s.setTemplate(want);
+});

@@ -7,16 +7,18 @@ import {
   blurRadiusSmall,
   effectiveRadius,
   rectPx,
+  shadowPad,
   slotPx,
   sourcePx,
 } from "../geometry";
 import type { ImageLayer, SourceCrops, Template, TextLayer, VideoInfo } from "../template/types";
 import type { Bitrate } from "./presets";
+import { zoomExpr, type Zoom } from "../segments";
 
 /** Imagen auxiliar que el frontend genera (máscara de esquinas o borde) para un slot. */
 export interface AssetSpec {
   key: string;
-  kind: "mask" | "border" | "text" | "image";
+  kind: "mask" | "border" | "text" | "image" | "shadow";
   w: number;
   h: number;
   radius: number;
@@ -26,6 +28,8 @@ export interface AssetSpec {
   text?: TextLayer;
   /** Solo para kind "image". */
   image?: ImageLayer;
+  /** Solo para kind "shadow". */
+  shadow?: { blur: number; opacity: number };
 }
 
 export function requiredAssets(t: Template): AssetSpec[] {
@@ -33,6 +37,11 @@ export function requiredAssets(t: Template): AssetSpec[] {
   for (const slot of t.slots) {
     const px = slotPx(t, slot);
     const radius = effectiveRadius(slot.style.radius, px.w, px.h);
+    const sh = slot.style.shadow;
+    if (sh && sh.blur > 0) {
+      const p = shadowPad(sh.blur);
+      out.push({ key: `${slot.id}-shadow`, kind: "shadow", w: px.w + 2 * p, h: px.h + 2 * p, radius, shadow: sh });
+    }
     if (radius > 0) out.push({ key: `${slot.id}-mask`, kind: "mask", w: px.w, h: px.h, radius });
     const b = slot.style.border;
     if (b && b.width > 0)
@@ -76,6 +85,10 @@ export interface RenderJob {
   bitrate?: Bitrate;
   /** Tamaño final si difiere del canvas (p. ej. 720×1280). */
   outSize?: { w: number; h: number };
+  /** Zoom de énfasis animado sobre los slots de un rol (desde el inicio del tramo). */
+  zoom?: Zoom;
+  /** Sin audio (tramos que luego se unen y reciben el audio del original). */
+  noAudio?: boolean;
   /** Subtítulos: lista ffconcat de PNG con duraciones y su posición en el canvas. */
   captions?: { list: string; x: number; y: number };
   /** Rutas de los PNG auxiliares, por `AssetSpec.key`. */
@@ -131,6 +144,7 @@ export function buildFilterGraph(
   assetInput: (key: string) => number | undefined,
   outSize?: { w: number; h: number },
   captions?: { input: number; x: number; y: number },
+  zoom?: Zoom,
 ): string {
   const W = t.canvas.w;
   const H = t.canvas.h;
@@ -160,6 +174,12 @@ export function buildFilterGraph(
     const px = slotPx(t, slot);
     const src = sourcePx(crops[slot.role], video.width, video.height);
     let chain = `[s${i}]crop=${src.w}:${src.h}:${src.x}:${src.y},`;
+    // Zoom de énfasis: misma curva que la vista previa (zoompan con `it` = segundos del tramo)
+    if (zoom && zoom.role === slot.role && zoom.factor > 1) {
+      chain +=
+        `fps=${fps},zoompan=z='${zoomExpr(zoom.factor)}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'` +
+        `:d=1:s=${src.w}x${src.h}:fps=${fps},`;
+    }
     if (slot.fit === "cover") {
       chain += `scale=${px.w}:${px.h}:force_original_aspect_ratio=increase,crop=${px.w}:${px.h}`;
     } else {
@@ -176,6 +196,13 @@ export function buildFilterGraph(
       f.push(`[v${i}][m${i}]alphamerge[va${i}]`);
     } else {
       f.push(`${chain}[va${i}]`);
+    }
+    const shadowIdx = assetInput(`${slot.id}-shadow`);
+    if (shadowIdx !== undefined && slot.style.shadow) {
+      const p = shadowPad(slot.style.shadow.blur);
+      f.push(`[${shadowIdx}:v]format=rgba[sh${i}]`);
+      f.push(`${last}[sh${i}]overlay=${px.x - p}:${px.y - p}:format=auto[cs${i}]`);
+      last = `[cs${i}]`;
     }
     f.push(`${last}[va${i}]overlay=${px.x}:${px.y}:format=auto[c${i}]`);
     last = `[c${i}]`;
@@ -236,9 +263,10 @@ export function buildRenderArgs(job: RenderJob): string[] {
     args.push("-f", "concat", "-safe", "0", "-i", job.captions.list);
     captions = { input: specs.length + 1, x: job.captions.x, y: job.captions.y };
   }
-  const graph = buildFilterGraph(job.template, job.crops, job.video, job.fps, (k) => indexOf[k], job.outSize, captions);
+  const graph = buildFilterGraph(job.template, job.crops, job.video, job.fps, (k) => indexOf[k], job.outSize, captions, job.zoom);
   args.push("-filter_complex", graph, "-map", "[vout]");
-  if (job.video.hasAudio) args.push("-map", "0:a:0?", "-c:a", "aac", "-b:a", `${job.audioBitrate ?? 192}k`);
+  if (job.noAudio) args.push("-an");
+  else if (job.video.hasAudio) args.push("-map", "0:a:0?", "-c:a", "aac", "-b:a", `${job.audioBitrate ?? 192}k`);
   args.push(
     ...encoderArgs(job.encoder, job.quality, job.bitrate),
     "-pix_fmt", "yuv420p",

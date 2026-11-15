@@ -36,7 +36,7 @@ const DEFS: PresetDef[] = [
         role: "camera",
         rect: { x: 0.06, y: 0.07, w: 0.36, h: square(0.36) },
         fit: "cover",
-        style: { radius: 9999, border: { width: 8, color: PURPLE } },
+        style: { radius: 9999, border: { width: 8, color: PURPLE }, shadow: { blur: 40, opacity: 0.6 } },
       },
     ],
   },
@@ -138,3 +138,35 @@ export const DEFAULT_CROPS: SourceCrops = {
   camera: { x: 0.74, y: 0.02, w: 0.24, h: 0.3 },
   gameplay: { x: 0, y: 0, w: 1, h: 1 },
 };
+
+/**
+ * Plantilla a otra resolución (p. ej. 1440×2560): escala el lienzo y todos los tamaños en píxeles
+ * (esquinas, bordes, sombras, textos, subtítulos). Las posiciones son proporcionales y no cambian.
+ */
+export function scaleTemplate(t: Template, k: number): Template {
+  if (Math.abs(k - 1) < 1e-6) return t;
+  const px = (n: number) => Math.round(n * k * 100) / 100;
+  const text = <L extends Template["texts"][number]>(l: L): L => ({
+    ...l,
+    size: px(l.size),
+    stroke: l.stroke && { ...l.stroke, width: px(l.stroke.width) },
+    background: l.background && { ...l.background, radius: px(l.background.radius) },
+  });
+  return {
+    ...t,
+    canvas: { w: Math.round((t.canvas.w * k) / 2) * 2, h: Math.round((t.canvas.h * k) / 2) * 2 },
+    background: t.background.type === "blur" ? { ...t.background, strength: Math.min(160, px(t.background.strength)) } : t.background,
+    slots: t.slots.map((s) => ({
+      ...s,
+      style: {
+        ...s.style,
+        radius: px(s.style.radius),
+        border: s.style.border && { ...s.style.border, width: px(s.style.border.width) },
+        shadow: s.style.shadow && { ...s.style.shadow, blur: Math.min(120, px(s.style.shadow.blur)) },
+      },
+    })),
+    images: t.images.map((i) => ({ ...i, radius: px(i.radius) })),
+    texts: t.texts.map(text),
+    captions: t.captions && { ...t.captions, layer: text(t.captions.layer) },
+  };
+}

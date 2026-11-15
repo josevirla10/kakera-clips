@@ -2,13 +2,15 @@ import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useRef, useState } from "react";
 import type { Encoder } from "../core/render/ffmpeg";
-import { EXPORT_PRESETS, exceedsDuration, findPreset } from "../core/render/presets";
+import { EXPORT_PRESETS, exceedsDuration, findPreset, presetScale } from "../core/render/presets";
+import { scaleTemplate } from "../core/template/presets";
 import { wordsInRange } from "../core/captions";
 import { isPreset } from "../core/template/library";
 import { useT, useTDynamic } from "../i18n";
 import { isFinished, reservedOutputs, useQueue, type JobDraft } from "../queue";
 import { buildFileName, getSettings, useSettings } from "../settings";
-import { fmtTime, useApp, useTemplate } from "../store";
+import { fmtTime, segmentsOf, useApp, useTemplate } from "../store";
+import { seedCrops } from "../core/template/memory";
 import { QueuePanel } from "./QueuePanel";
 
 export const ENCODER_LABEL: Record<Exclude<Encoder, "libx264">, string> = {
@@ -62,11 +64,14 @@ export function ExportPanel() {
     const settings = getSettings().export;
     const p = findPreset(presetId);
     const base = settings.fps === "source" ? (s.info!.fps >= 50 ? 60 : 30) : settings.fps;
+    // Presets de más resolución que la plantilla (Shorts 1440p): se escala la plantilla entera
+    const k = presetScale(p, template.canvas);
+    const segments = jobSegments()?.map((seg) => ({ ...seg, template: scaleTemplate(seg.template, k) }));
     return {
       input: s.videoPath!,
       output,
       video: s.info!,
-      template: structuredClone(template),
+      template: scaleTemplate(structuredClone(template), k),
       crops: structuredClone(s.crops),
       start: s.inPoint,
       end: s.outPoint,
@@ -77,7 +82,21 @@ export function ExportPanel() {
       audioBitrate: settings.audioBitrate,
       vars: { title: s.clipTitle, handle: getSettings().brand.handle },
       captionWords: s.showCaptions && s.transcript ? wordsInRange(s.transcript.words, s.inPoint, s.outPoint) : undefined,
+      segments,
     };
+  };
+
+  /** Tramos con su plantilla, recortes y zoom (solo si hay cortes o zoom). */
+  const jobSegments = () => {
+    const s = useApp.getState();
+    const segs = segmentsOf(s);
+    if (segs.length === 1 && !segs[0].zoom) return undefined;
+    return segs.map((seg) => {
+      const tpl = s.templates.find((x) => x.id === seg.templateId) ?? template;
+      const crops =
+        seg.templateId === s.templateId ? s.crops : s.memory.templates[seg.templateId]?.crops ?? seedCrops(s.crops, tpl, getSettings().editor.aspectLock, s.info ?? undefined);
+      return { start: seg.start, end: seg.end, template: structuredClone(tpl), crops: structuredClone(crops), zoom: seg.zoom };
+    });
   };
 
   const suggestedPath = (presetId: string, withSuffix: boolean) => {

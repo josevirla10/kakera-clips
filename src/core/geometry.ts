@@ -86,3 +86,9 @@ export function upscaleFactor(t: Template, role: Slot["role"], crop: NormRect, v
   }
   return worst;
 }
+
+/** Margen alrededor del slot que ocupa su sombra (blur + desplazamiento hacia abajo). */
+export function shadowPad(blur: number): number {
+  return Math.ceil(blur * 1.6 + blur * 0.25) + 2;
+}
+export const shadowOffsetY = (blur: number) => blur * 0.25;

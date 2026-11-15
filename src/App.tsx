@@ -8,6 +8,7 @@ import { ExportPanel, refreshEncoders } from "./components/ExportPanel";
 import { Inspector } from "./components/Inspector";
 import { SubtitlesPanel } from "./components/SubtitlesPanel";
 import { initWhisper } from "./whisper";
+import { initProxy } from "./proxy";
 import { SettingsModal } from "./components/SettingsModal";
 import { PreviewCanvas } from "./components/PreviewCanvas";
 import { SourceView } from "./components/SourceView";
@@ -53,6 +54,7 @@ export default function App() {
   useEffect(() => {
     initQueue();
     initWhisper();
+    initProxy();
     useSettings.getState().load().then(() => {
       useApp.getState().loadPersisted();
       refreshEncoders();

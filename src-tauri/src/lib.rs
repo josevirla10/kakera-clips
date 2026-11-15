@@ -22,6 +22,8 @@ pub fn run() {
             ffmpeg::set_ffmpeg_dir,
             ffmpeg::ffmpeg_version,
             ffmpeg::unique_path,
+            ffmpeg::make_proxy,
+            ffmpeg::grab_frame,
             settings::load_settings,
             settings::save_settings,
             settings::load_memory,

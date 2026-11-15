@@ -5,8 +5,8 @@
 
 export interface ExportPreset {
   id: string;
-  /** Alto de salida; el ancho se deriva del canvas 9:16. */
-  height: 1920 | 1280;
+  /** Alto de salida; el ancho se deriva del canvas 9:16. Por encima del canvas, la plantilla se escala. */
+  height: 2560 | 1920 | 1280;
   /** Tope de fps (si el usuario elige más, se baja a este). */
   maxFps: 30 | 60;
   /** Tope de bitrate de video en kbps (manteniendo la calidad elegida por debajo). */
@@ -23,6 +23,8 @@ export const EXPORT_PRESETS: ExportPreset[] = [
   { id: "best", height: 1920, maxFps: 60, suffix: "hq" },
   { id: "tiktok", height: 1920, maxFps: 60, maxBitrateK: 16000, maxDuration: 600, suffix: "tiktok" },
   { id: "shorts", height: 1920, maxFps: 60, maxBitrateK: 16000, maxDuration: 180, suffix: "shorts" },
+  // Para streams de 1440p o más: YouTube trata mejor los Shorts subidos por encima de 1080p
+  { id: "shorts1440", height: 2560, maxFps: 60, maxBitrateK: 30000, maxDuration: 180, suffix: "shorts1440" },
   { id: "reels", height: 1920, maxFps: 30, maxBitrateK: 10000, maxDuration: 180, suffix: "reels" },
   { id: "light", height: 1280, maxFps: 30, targetSizeMB: 10, suffix: "light" },
 ];
@@ -49,6 +51,9 @@ export function presetBitrate(p: ExportPreset, duration: number, audioK: number)
   if (p.maxBitrateK) return { maxK: p.maxBitrateK };
   return {};
 }
+
+/** Factor para escalar la plantilla si el preset pide más resolución que su canvas (1 = no escalar). */
+export const presetScale = (p: ExportPreset, canvas: { h: number }) => (p.height > canvas.h ? p.height / canvas.h : 1);
 
 /** Tamaño de salida en píxeles para un canvas dado. */
 export function outputSize(p: ExportPreset, canvas: { w: number; h: number }): { w: number; h: number } {

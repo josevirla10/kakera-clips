@@ -107,7 +107,8 @@
     "transcribe_failed": "No se pudo transcribir: {detail}",
     "download_failed": "La descarga falló. Revisa tu conexión e inténtalo de nuevo.",
     "extract_failed": "No se pudo instalar el motor descargado.",
-    "already_downloading": "Ya se está descargando."
+    "already_downloading": "Ya se está descargando.",
+    "proxy_failed": "No se pudo crear la vista previa compatible."
   },
   "settings": {
     "title": "Configuración",
@@ -212,7 +213,8 @@
     "forward": "Adelante",
     "backward": "Atrás",
     "toBack": "Al fondo",
-    "deleteSlot": "Eliminar espacio"
+    "deleteSlot": "Eliminar espacio",
+    "shadow": "Sombra"
   },
   "presets": {
     "best": {
@@ -234,6 +236,10 @@
     "light": {
       "name": "Ligero (≤10 MB)",
       "desc": "720×1280 · 30 fps · para WhatsApp o Discord"
+    },
+    "shorts1440": {
+      "name": "YouTube Shorts 1440p",
+      "desc": "1440×2560 · para streams de 1440p o más · máx. 3 min"
     }
   },
   "queue": {
@@ -354,5 +360,30 @@
     "lang_fr": "Francés",
     "lang_it": "Italiano",
     "lang_de": "Alemán"
+  },
+  "proxy": {
+    "creating": "Creando vista previa compatible…",
+    "why": "Este formato no se puede previsualizar directamente. La exportación usará el video original, con toda su calidad.",
+    "failed": "No se pudo crear la vista previa."
+  },
+  "cuts": {
+    "addTip": "Cortar aquí: desde este punto puedes usar otra plantilla o un zoom",
+    "segmentTip": "Clic para elegir la plantilla y el zoom de este tramo",
+    "dragTip": "Arrastra para mover el corte",
+    "segment": "Tramo",
+    "template": "Plantilla",
+    "zoom": "Zoom de énfasis",
+    "noZoom": "Sin zoom",
+    "zoomAmount": "Acercamiento",
+    "zoomHint": "Al empezar el tramo se acerca suavemente y se queda así hasta el siguiente corte.",
+    "delete": "Quitar este corte"
+  },
+  "detect": {
+    "button": "Detectar",
+    "tip": "Buscar tu cámara automáticamente (analiza varios fotogramas del clip)",
+    "busy": "Buscando…",
+    "found": "✓ Cámara detectada",
+    "notFound": "No se encontró ninguna cara",
+    "error": "No se pudo analizar el video"
   }
 }

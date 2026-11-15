@@ -107,7 +107,8 @@
     "transcribe_failed": "Could not transcribe: {detail}",
     "download_failed": "The download failed. Check your connection and try again.",
     "extract_failed": "Could not install the downloaded engine.",
-    "already_downloading": "Already downloading."
+    "already_downloading": "Already downloading.",
+    "proxy_failed": "Could not create the compatible preview."
   },
   "settings": {
     "title": "Settings",
@@ -212,7 +213,8 @@
     "forward": "Forward",
     "backward": "Backward",
     "toBack": "Send to back",
-    "deleteSlot": "Delete slot"
+    "deleteSlot": "Delete slot",
+    "shadow": "Shadow"
   },
   "presets": {
     "best": {
@@ -234,6 +236,10 @@
     "light": {
       "name": "Light (≤10 MB)",
       "desc": "720×1280 · 30 fps · for WhatsApp or Discord"
+    },
+    "shorts1440": {
+      "name": "YouTube Shorts 1440p",
+      "desc": "1440×2560 · for 1440p+ streams · max 3 min"
     }
   },
   "queue": {
@@ -354,5 +360,30 @@
     "lang_fr": "French",
     "lang_it": "Italian",
     "lang_de": "German"
+  },
+  "proxy": {
+    "creating": "Creating a compatible preview…",
+    "why": "This format can't be previewed directly. Export will use the original video at full quality.",
+    "failed": "Could not create the preview."
+  },
+  "cuts": {
+    "addTip": "Cut here: from this point you can use another template or a zoom",
+    "segmentTip": "Click to choose this segment's template and zoom",
+    "dragTip": "Drag to move the cut",
+    "segment": "Segment",
+    "template": "Template",
+    "zoom": "Emphasis zoom",
+    "noZoom": "No zoom",
+    "zoomAmount": "Amount",
+    "zoomHint": "When the segment starts it smoothly zooms in and stays until the next cut.",
+    "delete": "Remove this cut"
+  },
+  "detect": {
+    "button": "Detect",
+    "tip": "Find your camera automatically (analyzes several frames of the clip)",
+    "busy": "Searching…",
+    "found": "✓ Camera detected",
+    "notFound": "No face found",
+    "error": "Could not analyze the video"
   }
 }

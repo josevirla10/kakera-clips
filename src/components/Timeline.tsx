@@ -14,6 +14,7 @@ import {
 import { useT } from "../i18n";
 import { useSettings } from "../settings";
 import { fmtTime, useApp } from "../store";
+import { SegmentStrip } from "./SegmentStrip";
 
 type DragKind = "move" | "start" | "end" | "scrub" | "pan";
 /** Distancia en píxeles para el imán de los bordes al cabezal / inicio / fin. */
@@ -179,6 +180,8 @@ export function Timeline() {
           <div className="playhead" style={{ left: `${pct(currentTime)}%` }} />
         </div>
 
+        {info && <SegmentStrip view={view} />}
+
         {/* Mini-mapa: solo con zoom. Arrastra la ventana para desplazarte. */}
         <div className={`overview ${zoomed ? "" : "hidden"}`}>
           {duration > 0 && (
@@ -209,6 +212,14 @@ export function Timeline() {
 
       <span className="time muted">{fmtTime(duration)}</span>
       <div className="zoom-btns">
+        <button
+          className="small"
+          disabled={!info || currentTime <= inPoint + 0.25 || currentTime >= outPoint - 0.25}
+          onClick={() => useApp.getState().addCut()}
+          title={t("cuts.addTip")}
+        >
+          ✂
+        </button>
         <button className="small" disabled={!info} onClick={() => setView(fitView({ start: inPoint, end: outPoint }, duration))} title={t("timeline.fitClip")}>◎</button>
         <button className="small" disabled={!info || !zoomed} onClick={() => setView({ start: 0, end: duration })} title={t("timeline.showAll")}>⤢</button>
       </div>

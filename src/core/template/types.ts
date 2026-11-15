@@ -19,6 +19,8 @@ export const SlotStyle = z.object({
   border: z
     .object({ width: z.number().min(0), color: z.string() })
     .optional(),
+  /** Sombra difusa bajo el espacio (desenfoque en px del canvas). */
+  shadow: z.object({ blur: z.number().min(0).max(120), opacity: z.number().min(0).max(1) }).optional(),
 });
 export type SlotStyle = z.infer<typeof SlotStyle>;
 
