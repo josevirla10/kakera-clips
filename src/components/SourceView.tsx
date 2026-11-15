@@ -284,22 +284,25 @@ function CropToolbar({ roles, active }: { roles: SourceRole[]; active: SourceRol
   const t = useT();
   const { set, resetRole, fitCrop, crops, info, setCrop } = useApp();
   const [detecting, setDetecting] = useState<"idle" | "busy" | "none" | "ok" | "error">("idle");
+  const [candidates, setCandidates] = useState<{ list: NormRect[]; i: number }>({ list: [], i: 0 });
+  const useCandidate = (list: NormRect[], i: number) => {
+    setCandidates({ list, i });
+    setCrop("camera", list[i]);
+    set({ selectedRole: "camera" });
+  };
   const detect = async () => {
     setDetecting("busy");
     try {
       // MediaPipe se carga solo al usarlo (no retrasa el arranque de la app)
-      const { detectCameraCrop } = await import("../detect-camera");
-      const crop = await detectCameraCrop();
-      if (crop) {
-        setCrop("camera", crop);
-        set({ selectedRole: "camera" });
-      }
-      setDetecting(crop ? "ok" : "none");
+      const { detectCameraCandidates } = await import("../detect-camera");
+      const list = await detectCameraCandidates();
+      if (list.length) useCandidate(list, 0);
+      else setCandidates({ list: [], i: 0 });
+      setDetecting(list.length ? "ok" : "none");
     } catch (e) {
       console.error("detectar cámara", e);
       setDetecting("error");
     }
-    setTimeout(() => setDetecting("idle"), 3500);
   };
   const aspectLock = useSettings((s) => s.settings.editor.aspectLock);
   const update = useSettings((s) => s.update);
@@ -338,7 +341,17 @@ function CropToolbar({ roles, active }: { roles: SourceRole[]; active: SourceRol
           {detecting === "busy" ? t("detect.busy") : `🎯 ${t("detect.button")}`}
         </button>
       )}
-      {detecting === "ok" && <span className="badge ok-badge">{t("detect.found")}</span>}
+      {detecting === "ok" && (
+        <span className="badge ok-badge">
+          {t("detect.found")}
+          {candidates.list.length > 1 && ` (${candidates.i + 1}/${candidates.list.length})`}
+        </span>
+      )}
+      {detecting === "ok" && candidates.list.length > 1 && (
+        <button className="small" onClick={() => useCandidate(candidates.list, (candidates.i + 1) % candidates.list.length)} title={t("detect.nextTip")}>
+          ↻ {t("detect.next")}
+        </button>
+      )}
       {detecting === "none" && <span className="badge warn">{t("detect.notFound")}</span>}
       {detecting === "error" && <span className="badge warn">{t("detect.error")}</span>}
       <button className="small" onClick={() => fitCrop(target)} title={t("crop.fitTip")}>{t("crop.fit")}</button>

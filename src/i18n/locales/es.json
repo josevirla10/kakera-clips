@@ -401,10 +401,12 @@
   "detect": {
     "button": "Detectar",
     "tip": "Buscar tu cámara automáticamente (analiza varios fotogramas del clip)",
-    "busy": "Buscando…",
+    "busy": "Buscando… (analiza varios fotogramas)",
     "found": "✓ Cámara detectada",
     "notFound": "No se encontró ninguna cara",
-    "error": "No se pudo analizar el video"
+    "error": "No se pudo analizar el video",
+    "next": "Probar otra",
+    "nextTip": "¿No es tu cámara? Usar la siguiente cara encontrada"
   },
   "social": {
     "layer": "Redes",

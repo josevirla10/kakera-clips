@@ -298,11 +298,13 @@ pub async fn make_proxy(app: AppHandle, path: String, duration: f64) -> Result<S
 /// Un fotograma del video como PNG (960 px de ancho), para analizarlo en el frontend
 /// (detección de cámara). Funciona con cualquier formato que FFmpeg lea.
 #[tauri::command]
-pub async fn grab_frame(app: AppHandle, path: String, time: f64) -> Result<tauri::ipc::Response, String> {
+pub async fn grab_frame(app: AppHandle, path: String, time: f64, width: Option<u32>) -> Result<tauri::ipc::Response, String> {
+    // Ancho del fotograma (sin agrandar nunca el original); más ancho = caras pequeñas detectables
+    let w = width.unwrap_or(960).clamp(320, 3840);
     tauri::async_runtime::spawn_blocking(move || {
         let out = command(bin(&app, "ffmpeg"))
             .args(["-hide_banner", "-loglevel", "error", "-ss", &format!("{:.3}", time.max(0.0)), "-i", &path,
-                   "-frames:v", "1", "-vf", "scale=960:-2", "-f", "image2pipe", "-vcodec", "png", "-"])
+                   "-frames:v", "1", "-vf", &format!("scale='min({w},iw)':-2"), "-f", "image2pipe", "-vcodec", "png", "-"])
             .output()
             .map_err(|_| "ffmpeg_missing".to_string())?;
         if !out.status.success() || out.stdout.is_empty() {

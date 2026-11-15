@@ -401,10 +401,12 @@
   "detect": {
     "button": "Detect",
     "tip": "Find your camera automatically (analyzes several frames of the clip)",
-    "busy": "Searching…",
+    "busy": "Searching… (analyzing several frames)",
     "found": "✓ Camera detected",
     "notFound": "No face found",
-    "error": "Could not analyze the video"
+    "error": "Could not analyze the video",
+    "next": "Try another",
+    "nextTip": "Not your camera? Use the next face found"
   },
   "social": {
     "layer": "Socials",
