@@ -74,6 +74,7 @@ export function ExportPanel() {
       encoder: effectiveEncoder(settings.encoder, s.encoders),
       quality: settings.quality,
       audioBitrate: settings.audioBitrate,
+      vars: { title: s.clipTitle, handle: getSettings().brand.handle },
     };
   };
 

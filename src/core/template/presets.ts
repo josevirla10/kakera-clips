@@ -8,7 +8,10 @@ const wide = (w: number) => (w * CANVAS.w * 9) / 16 / CANVAS.h;
 
 const PURPLE = "#9146FF";
 
-export const PRESETS: Template[] = [
+/** Las plantillas sin textos ni imágenes no necesitan declararlos. */
+type PresetDef = Omit<Template, "texts" | "images"> & Partial<Pick<Template, "texts" | "images">>;
+
+const DEFS: PresetDef[] = [
   {
     id: "split-cam-top",
     name: "Split clásico",
@@ -94,7 +97,41 @@ export const PRESETS: Template[] = [
       { id: "game", role: "gameplay", rect: { x: 0, y: 0.5, w: 1, h: 0.5 }, fit: "cover", style: { radius: 0 } },
     ],
   },
+  {
+    id: "titled",
+    name: "Con título",
+    description: "Título arriba, gameplay 16:9 y cámara debajo",
+    canvas: CANVAS,
+    background: { type: "blur", role: "gameplay", strength: 90, dim: 0.55 },
+    slots: [
+      { id: "game", role: "gameplay", rect: { x: 0, y: 0.25, w: 1, h: wide(1) }, fit: "cover", style: { radius: 0 } },
+      {
+        id: "cam",
+        role: "camera",
+        rect: { x: 0.2, y: 0.25 + wide(1) + 0.03, w: 0.6, h: square(0.6) * 0.8 },
+        fit: "cover",
+        style: { radius: 36, border: { width: 6, color: PURPLE } },
+      },
+    ],
+    texts: [
+      {
+        id: "title",
+        text: "{title}",
+        rect: { x: 0.06, y: 0.06, w: 0.88, h: 0.16 },
+        font: "Montserrat",
+        size: 88,
+        weight: 900,
+        color: "#ffffff",
+        align: "center",
+        uppercase: true,
+        stroke: { width: 10, color: "#000000" },
+        shadow: true,
+      },
+    ],
+  },
 ];
+
+export const PRESETS: Template[] = DEFS.map((d) => ({ texts: [], images: [], ...d }));
 
 /** Recortes por defecto: webcam típica en la esquina superior derecha, gameplay completo. */
 export const DEFAULT_CROPS: SourceCrops = {

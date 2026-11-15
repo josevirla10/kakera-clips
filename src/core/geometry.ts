@@ -13,16 +13,19 @@ export interface PxRect {
 
 const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 
-/** Rectángulo de un slot en píxeles del canvas de salida (dimensiones pares para yuv420p). */
-export function slotPx(t: Template, slot: Slot): PxRect {
+/** Rectángulo normalizado → píxeles del canvas de salida (dimensiones pares para yuv420p). */
+export function rectPx(t: Template, rect: NormRect): PxRect {
   const W = t.canvas.w;
   const H = t.canvas.h;
-  const x = Math.round(slot.rect.x * W);
-  const y = Math.round(slot.rect.y * H);
-  const w = Math.min(even(slot.rect.w * W), W - x - ((W - x) % 2));
-  const h = Math.min(even(slot.rect.h * H), H - y - ((H - y) % 2));
+  const x = Math.round(rect.x * W);
+  const y = Math.round(rect.y * H);
+  const w = Math.min(even(rect.w * W), W - x - ((W - x) % 2));
+  const h = Math.min(even(rect.h * H), H - y - ((H - y) % 2));
   return { x, y, w, h };
 }
+
+/** Rectángulo de un slot en píxeles del canvas de salida. */
+export const slotPx = (t: Template, slot: Slot): PxRect => rectPx(t, slot.rect);
 
 /** Recorte de origen en píxeles del video (pares y dentro de los límites). */
 export function sourcePx(crop: NormRect, vw: number, vh: number): PxRect {

@@ -58,7 +58,11 @@
     "customized": "Has saved changes",
     "reset": "Reset template",
     "resetTip": "Reset: go back to the original layout and crops",
-    "mine": "Your template"
+    "mine": "Your template",
+    "titled": {
+      "name": "With title",
+      "description": "Title on top, 16:9 gameplay and camera below"
+    }
   },
   "preview": {
     "safeZones": "Safe zones (TikTok / Shorts / Reels)",
@@ -109,7 +113,8 @@
       "general": "General",
       "editor": "Editor",
       "export": "Export",
-      "advanced": "Advanced"
+      "advanced": "Advanced",
+      "brand": "Brand"
     },
     "general": {
       "language": "Language",
@@ -239,6 +244,60 @@
       "done": "Done",
       "error": "Error",
       "cancelled": "Cancelled"
+    }
+  },
+  "text": {
+    "layer": "Text",
+    "selected": "Selected text",
+    "content": "Content",
+    "contentHint": "Type the text. {title} is replaced by each clip's title.",
+    "insertVar": "Insert variable",
+    "font": "Font",
+    "size": "Max size",
+    "sizeHint": "If the text doesn't fit the box, it shrinks automatically",
+    "weight": "Weight",
+    "regular": "Regular",
+    "bold": "Bold",
+    "black": "Black",
+    "style": "Style",
+    "uppercase": "Uppercase",
+    "shadow": "Shadow",
+    "stroke": "Outline",
+    "background": "Background label",
+    "backgroundHint": "Opacity of the label behind the text (0 = no label)",
+    "delete": "Delete text",
+    "titlePlaceholder": "Clip title (fills {title})"
+  },
+  "brand": {
+    "logo": "Logo",
+    "logos": "Logos",
+    "logosHint": "Your images (PNG with transparency works best). Use them in templates with “＋ Logo”.",
+    "handle": "Your @handle",
+    "handleHint": "Shown in texts that use {handle}.",
+    "importImage": "Import image…",
+    "imageFiles": "Images",
+    "noLogos": "You don't have any saved logos yet.",
+    "selected": "Selected logo",
+    "replace": "Replace with this logo",
+    "opacity": "Opacity",
+    "deleteLayer": "Remove logo from template",
+    "remove": "Remove from brand kit (templates using it keep it)"
+  },
+  "kclip": {
+    "export": "Export",
+    "exportTip": "Save this template as a .kclip file to share it",
+    "import": "Import",
+    "importTip": "Import a .kclip template",
+    "fileType": "Kakera Clips template",
+    "exported": "Saved as {file}",
+    "exportFailed": "Could not export: {detail}",
+    "imported": "Template “{name}” imported",
+    "errors": {
+      "not_json": "The file is not a valid template.",
+      "not_kclip": "The file is not a Kakera Clips template.",
+      "newer_version": "The template comes from a newer version of Kakera Clips.",
+      "invalid": "The template is damaged or incomplete.",
+      "read_failed": "Could not read the file."
     }
   }
 }

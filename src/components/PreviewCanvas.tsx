@@ -1,5 +1,8 @@
 import { useEffect, useRef } from "react";
+import { rectPx } from "../core/geometry";
 import { drawFrame, drawPlaceholderSlot, getPlaceholderPalette, setPlaceholderPalette } from "../core/preview/draw";
+import { drawTextLayer } from "../core/text";
+import { drawImageLayer, getImage } from "../core/images";
 import { useT, type TKey } from "../i18n";
 import { useSettings } from "../settings";
 import { LayoutEditor } from "./LayoutEditor";
@@ -17,12 +20,14 @@ export function PreviewCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tr = useT();
   const template = useTemplate();
-  const { crops, info, videoEl, editMode } = useApp();
+  const { crops, info, videoEl, editMode, clipTitle, set } = useApp();
+  const usesTitle = template.texts.some((x) => x.text.includes("{title}"));
   const showSafeZones = useSettings((s) => s.settings.editor.showSafeZones);
+  const handle = useSettings((s) => s.settings.brand.handle);
   const update = useSettings((s) => s.update);
   const labels = { camera: tr("roles.camera"), gameplay: tr("roles.gameplay") };
-  const state = useRef({ template, crops, info, videoEl, labels });
-  state.current = { template, crops, info, videoEl, labels };
+  const state = useRef({ template, crops, info, videoEl, labels, clipTitle, handle });
+  state.current = { template, crops, info, videoEl, labels, clipTitle, handle };
 
   // El relleno de ejemplo usa los colores del tema: se relee cuando cambia el tema.
   useEffect(() => {
@@ -43,8 +48,8 @@ export function PreviewCanvas() {
     const ctx = canvas.getContext("2d")!;
     let raf = 0;
     const loop = () => {
-      const { template, crops, info, videoEl } = state.current;
-      if (info && videoEl) drawFrame(ctx, videoEl, info, template, crops);
+      const { template, crops, info, videoEl, clipTitle, handle } = state.current;
+      if (info && videoEl) drawFrame(ctx, videoEl, info, template, crops, { title: clipTitle, handle });
       else {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = getPlaceholderPalette().frame;
@@ -58,7 +63,7 @@ export function PreviewCanvas() {
   }, []);
 
   const drawPlaceholder = (ctx: CanvasRenderingContext2D, s: number) => {
-    const { template: t, labels } = state.current;
+    const { template: t, labels, clipTitle, handle } = state.current;
     ctx.setTransform(s, 0, 0, s, 0, 0);
     for (const slot of t.slots) {
       const w = slot.rect.w * t.canvas.w;
@@ -66,10 +71,22 @@ export function PreviewCanvas() {
       const r = Math.min(slot.style.radius, Math.min(w, h) / 2);
       drawPlaceholderSlot(ctx, slot.rect.x * t.canvas.w, slot.rect.y * t.canvas.h, w, h, r, slot.role, labels[slot.role]);
     }
+    for (const layer of t.images) drawImageLayer(ctx, layer, rectPx(t, layer.rect), getImage(layer.asset));
+    for (const layer of t.texts) drawTextLayer(ctx, layer, rectPx(t, layer.rect), { title: clipTitle, handle });
   };
 
   return (
     <div className="preview">
+      {usesTitle && (
+        <input
+          type="text"
+          className="clip-title"
+          value={clipTitle}
+          maxLength={200}
+          placeholder={tr("text.titlePlaceholder")}
+          onChange={(e) => set({ clipTitle: e.target.value })}
+        />
+      )}
       <div className="stage">
       <div className="phone">
         <canvas ref={canvasRef} width={540} height={960} />

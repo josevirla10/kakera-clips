@@ -1,9 +1,14 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ensureImage } from "../core/images";
+import { exportKclip } from "../kclip-actions";
+import { useSettings } from "../settings";
+import { LogoThumb, pickAndImportLogo } from "./BrandAssets";
 import { effectiveRadius, slotPx } from "../core/geometry";
-import { newSlot, reorderSlot } from "../core/layout";
+import { newImage, newSlot, newText, reorderSlot } from "../core/layout";
+import { FONTS, TEXT_VARS } from "../core/text";
 import { isPreset } from "../core/template/library";
 import { isCustomized } from "../core/template/memory";
-import type { Background, Slot, SourceRole, Template } from "../core/template/types";
+import type { Background, ImageLayer, Slot, SourceRole, Template, TextLayer } from "../core/template/types";
 import { useT, useTDynamic } from "../i18n";
 import { useApp, useTemplate } from "../store";
 
@@ -14,8 +19,21 @@ export function Inspector() {
   const t = useT();
   const td = useTDynamic();
   const tpl = useTemplate();
-  const { selectedSlot, set, updateTemplate, undo, redo, past, future, library, memory, resetTemplate, duplicateTemplate, deleteTemplate } = useApp();
-  const slot = tpl.slots.find((s) => s.id === selectedSlot) ?? null;
+  const { selectedLayer, set, updateTemplate, undo, redo, past, future, library, memory, resetTemplate, duplicateTemplate, deleteTemplate } = useApp();
+  const slot = tpl.slots.find((s) => s.id === selectedLayer) ?? null;
+  const text = tpl.texts.find((x) => x.id === selectedLayer) ?? null;
+  const image = tpl.images.find((x) => x.id === selectedLayer) ?? null;
+  const [logoMenu, setLogoMenu] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const logos = useSettings((s) => s.settings.brand.logos);
+
+  const addLogo = async (asset: string) => {
+    const img = await ensureImage(asset);
+    const layer = newImage(tpl, asset, img?.naturalWidth ?? 1, img?.naturalHeight ?? 1);
+    save({ ...tpl, images: [...tpl.images, layer] }, `add:${layer.id}`);
+    set({ selectedLayer: layer.id });
+    setLogoMenu(false);
+  };
   const preset = isPreset(tpl.id);
   const displayName = preset ? td(`templates.${tpl.id}.name`, tpl.name) : tpl.name;
   const canReset = preset && (!!library.overrides[tpl.id] || isCustomized(memory, tpl.id));
@@ -24,6 +42,10 @@ export function Inspector() {
   const patchSlot = (patch: Partial<Slot>, key: string) =>
     slot && save({ ...tpl, slots: tpl.slots.map((s) => (s.id === slot.id ? { ...s, ...patch } : s)) }, `${key}:${slot.id}`);
   const setBg = (bg: Background, key: string) => save({ ...tpl, background: bg }, `bg-${key}`);
+  const patchImage = (patch: Partial<ImageLayer>, key: string) =>
+    image && save({ ...tpl, images: tpl.images.map((x) => (x.id === image.id ? { ...x, ...patch } : x)) }, `${key}:${image.id}`);
+  const patchText = (patch: Partial<TextLayer>, key: string) =>
+    text && save({ ...tpl, texts: tpl.texts.map((x) => (x.id === text.id ? { ...x, ...patch } : x)) }, `${key}:${text.id}`);
 
   return (
     <aside className="inspector">
@@ -31,7 +53,7 @@ export function Inspector() {
         <button className="small" onClick={undo} disabled={!past.length} title={t("layout.undo")}>↶</button>
         <button className="small" onClick={redo} disabled={!future.length} title={t("layout.redo")}>↷</button>
         <div className="spacer" />
-        <button className="small primary" onClick={() => set({ editMode: false, selectedSlot: null })}>{t("layout.done")}</button>
+        <button className="small primary" onClick={() => set({ editMode: false, selectedLayer: null })}>{t("layout.done")}</button>
       </div>
 
       <Section title={t("layout.template")}>
@@ -54,6 +76,20 @@ export function Inspector() {
           <button className="small" onClick={() => duplicateTemplate(tpl.id, t("layout.copyName", { name: displayName }))}>
             ⧉ {t("layout.duplicate")}
           </button>
+          <button
+            className="small"
+            title={t("kclip.exportTip")}
+            onClick={async () => {
+              try {
+                const path = await exportKclip(tpl, displayName, t("kclip.fileType"));
+                if (path) setNotice(t("kclip.exported", { file: path.replace(/^.*[\\/]/, "") }));
+              } catch (e) {
+                setNotice(t("kclip.exportFailed", { detail: String(e) }));
+              }
+            }}
+          >
+            ⇪ {t("kclip.export")}
+          </button>
           {preset ? (
             <button className="small" disabled={!canReset} onClick={() => resetTemplate(tpl.id)} title={t("templates.resetTip")}>
               ↺ {t("templates.reset")}
@@ -65,6 +101,8 @@ export function Inspector() {
           )}
         </div>
       </Section>
+
+      {notice && <p className="insp-notice" onClick={() => setNotice(null)}>{notice}</p>}
 
       <Section title={t("layout.background")}>
         <Segmented
@@ -85,8 +123,20 @@ export function Inspector() {
 
       <Section title={t("layout.slots")}>
         <div className="layers">
+          {[...tpl.texts].reverse().map((x) => (
+            <button key={x.id} className={`layer ${x.id === selectedLayer ? "on" : ""}`} onClick={() => set({ selectedLayer: x.id })}>
+              <i className="dot role-text" />
+              <span className="layer-text">{x.text || t("text.layer")}</span>
+            </button>
+          ))}
+          {[...tpl.images].reverse().map((x) => (
+            <button key={x.id} className={`layer ${x.id === selectedLayer ? "on" : ""}`} onClick={() => set({ selectedLayer: x.id })}>
+              <LogoThumb asset={x.asset} size={18} />
+              {t("brand.logo")}
+            </button>
+          ))}
           {[...tpl.slots].reverse().map((s) => (
-            <button key={s.id} className={`layer ${s.id === selectedSlot ? "on" : ""}`} onClick={() => set({ selectedSlot: s.id })}>
+            <button key={s.id} className={`layer ${s.id === selectedLayer ? "on" : ""}`} onClick={() => set({ selectedLayer: s.id })}>
               <i className={`dot role-${s.role}`} />
               {t(`roles.${s.role}`)}
               <small>{Math.round(s.rect.w * tpl.canvas.w)}×{Math.round(s.rect.h * tpl.canvas.h)}</small>
@@ -101,16 +151,53 @@ export function Inspector() {
               onClick={() => {
                 const s = newSlot(tpl, role);
                 save({ ...tpl, slots: [...tpl.slots, s] }, `add:${s.id}`);
-                set({ selectedSlot: s.id });
+                set({ selectedLayer: s.id });
               }}
             >
               ＋ {t(`roles.${role}`)}
             </button>
           ))}
+          <button
+            className="small"
+            onClick={() => {
+              const x = newText(tpl);
+              save({ ...tpl, texts: [...tpl.texts, x] }, `add:${x.id}`);
+              set({ selectedLayer: x.id });
+            }}
+          >
+            ＋ {t("text.layer")}
+          </button>
+          <div className="menu-anchor">
+            <button className="small" onClick={() => setLogoMenu(!logoMenu)}>＋ {t("brand.logo")}</button>
+            {logoMenu && (
+              <div className="popover logo-menu">
+                {logos.length === 0 && <p className="muted">{t("brand.noLogos")}</p>}
+                <div className="logo-grid">
+                  {logos.map((l) => (
+                    <button key={l.asset} className="logo-pick" title={l.name} onClick={() => addLogo(l.asset)}>
+                      <LogoThumb asset={l.asset} />
+                    </button>
+                  ))}
+                </div>
+                <button
+                  className="small"
+                  onClick={async () => {
+                    const r = await pickAndImportLogo(t("brand.imageFiles")).catch(() => null);
+                    if (r) addLogo(r.asset);
+                  }}
+                >
+                  {t("brand.importImage")}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </Section>
 
-      {slot ? <SlotFields tpl={tpl} slot={slot} patchSlot={patchSlot} save={save} /> : <p className="muted insp-hint">{t("layout.selectHint")}</p>}
+      {slot && <SlotFields tpl={tpl} slot={slot} patchSlot={patchSlot} save={save} />}
+      {text && <TextFields tpl={tpl} layer={text} patchText={patchText} save={save} />}
+      {image && <ImageFields tpl={tpl} layer={image} patchImage={patchImage} save={save} />}
+      {!slot && !text && !image && <p className="muted insp-hint">{t("layout.selectHint")}</p>}
     </aside>
   );
 }
@@ -190,10 +277,153 @@ function SlotFields({
         disabled={tpl.slots.length <= 1}
         onClick={() => {
           save({ ...tpl, slots: tpl.slots.filter((s) => s.id !== slot.id) }, `delete:${Date.now()}`);
-          set({ selectedSlot: null });
+          set({ selectedLayer: null });
         }}
       >
         🗑 {t("layout.deleteSlot")}
+      </button>
+    </Section>
+  );
+}
+
+function ImageFields({
+  tpl, layer, patchImage, save,
+}: {
+  tpl: Template;
+  layer: ImageLayer;
+  patchImage: (patch: Partial<ImageLayer>, key: string) => void;
+  save: (t: Template, key: string) => void;
+}) {
+  const t = useT();
+  const set = useApp((s) => s.set);
+  const logos = useSettings((s) => s.settings.brand.logos);
+  return (
+    <Section title={t("brand.selected")}>
+      <div className="inline">
+        <LogoThumb asset={layer.asset} size={56} />
+        <div className="logo-grid small">
+          {logos.filter((l) => l.asset !== layer.asset).map((l) => (
+            <button key={l.asset} className="logo-pick" title={t("brand.replace")} onClick={() => patchImage({ asset: l.asset }, "asset")}>
+              <LogoThumb asset={l.asset} size={28} />
+            </button>
+          ))}
+        </div>
+      </div>
+      <Field label={t("brand.opacity")}>
+        <div className="inline">
+          <input type="range" min={0.05} max={1} step={0.05} value={layer.opacity} onChange={(e) => patchImage({ opacity: Number(e.target.value) }, "opacity")} />
+          <b className="num">{Math.round(layer.opacity * 100)}%</b>
+        </div>
+      </Field>
+      <Field label={t("layout.radius")}>
+        <input type="range" min={0} max={200} value={layer.radius} onChange={(e) => patchImage({ radius: Number(e.target.value) }, "radius")} />
+      </Field>
+      <Field label={t("layout.fit")}>
+        <Segmented value={layer.fit} options={[["contain", t("layout.contain")], ["cover", t("layout.cover")]]} onChange={(v) => patchImage({ fit: v as ImageLayer["fit"] }, "fit")} />
+      </Field>
+      <button
+        className="small danger-ghost"
+        onClick={() => {
+          save({ ...tpl, images: tpl.images.filter((x) => x.id !== layer.id) }, `delete:${Date.now()}`);
+          set({ selectedLayer: null });
+        }}
+      >
+        🗑 {t("brand.deleteLayer")}
+      </button>
+    </Section>
+  );
+}
+
+function TextFields({
+  tpl, layer, patchText, save,
+}: {
+  tpl: Template;
+  layer: TextLayer;
+  patchText: (patch: Partial<TextLayer>, key: string) => void;
+  save: (t: Template, key: string) => void;
+}) {
+  const t = useT();
+  const set = useApp((s) => s.set);
+  const weights = FONTS.find((f) => f.family === layer.font)?.weights ?? [400, 700, 900];
+  return (
+    <Section title={t("text.selected")}>
+      <Field label={t("text.content")} hint={t("text.contentHint")}>
+        <textarea rows={2} value={layer.text} maxLength={500} onChange={(e) => patchText({ text: e.target.value }, "text")} />
+        <div className="btn-row">
+          {TEXT_VARS.map((v) => (
+            <button key={v} className="small ghost" onClick={() => patchText({ text: `${layer.text}{${v}}` }, "text")} title={t("text.insertVar")}>
+              {`{${v}}`}
+            </button>
+          ))}
+        </div>
+      </Field>
+      <Field label={t("text.font")}>
+        <select value={layer.font} onChange={(e) => patchText({ font: e.target.value }, "font")} style={{ fontFamily: layer.font }}>
+          {FONTS.map((f) => (
+            <option key={f.family} value={f.family} style={{ fontFamily: f.family }}>{f.family}</option>
+          ))}
+        </select>
+      </Field>
+      <Field label={t("text.size")} hint={t("text.sizeHint")}>
+        <div className="inline">
+          <input type="range" min={16} max={220} value={layer.size} onChange={(e) => patchText({ size: Number(e.target.value) }, "size")} />
+          <b className="num">{layer.size}</b>
+        </div>
+      </Field>
+      {weights.length > 1 && (
+        <Field label={t("text.weight")}>
+          <Segmented
+            value={String(weights.includes(layer.weight) ? layer.weight : weights[weights.length - 1])}
+            options={weights.map((w) => [String(w), t(w >= 900 ? "text.black" : w >= 700 ? "text.bold" : "text.regular")] as [string, string])}
+            onChange={(v) => patchText({ weight: Number(v) }, "weight")}
+          />
+        </Field>
+      )}
+      <Field label={t("text.style")}>
+        <div className="inline wrap">
+          <ColorInput value={layer.color} onChange={(c) => patchText({ color: c }, "color")} />
+          <Segmented
+            value={layer.align}
+            options={[["left", "⇤"], ["center", "↔"], ["right", "⇥"]]}
+            onChange={(v) => patchText({ align: v as TextLayer["align"] }, "align")}
+          />
+          <button className={`small ${layer.uppercase ? "on-toggle" : ""}`} onClick={() => patchText({ uppercase: !layer.uppercase }, "upper")} title={t("text.uppercase")}>AA</button>
+          <button className={`small ${layer.shadow ? "on-toggle" : ""}`} onClick={() => patchText({ shadow: !layer.shadow }, "shadow")} title={t("text.shadow")}>◐</button>
+        </div>
+      </Field>
+      <Field label={t("text.stroke")}>
+        <div className="inline">
+          <input
+            type="range" min={0} max={30} value={layer.stroke?.width ?? 0}
+            onChange={(e) => {
+              const width = Number(e.target.value);
+              patchText({ stroke: width ? { width, color: layer.stroke?.color ?? "#000000" } : undefined }, "stroke-w");
+            }}
+          />
+          <b className="num">{layer.stroke?.width ?? 0}px</b>
+          {layer.stroke && <ColorInput value={layer.stroke.color} onChange={(c) => patchText({ stroke: { width: layer.stroke!.width, color: c } }, "stroke-c")} />}
+        </div>
+      </Field>
+      <Field label={t("text.background")} hint={t("text.backgroundHint")}>
+        <div className="inline">
+          <input
+            type="range" min={0} max={1} step={0.05} value={layer.background?.opacity ?? 0}
+            onChange={(e) => {
+              const opacity = Number(e.target.value);
+              patchText({ background: opacity ? { color: layer.background?.color ?? "#000000", opacity, radius: layer.background?.radius ?? 24 } : undefined }, "bg-o");
+            }}
+          />
+          {layer.background && <ColorInput value={layer.background.color} onChange={(c) => patchText({ background: { ...layer.background!, color: c } }, "bg-c")} />}
+        </div>
+      </Field>
+      <button
+        className="small danger-ghost"
+        onClick={() => {
+          save({ ...tpl, texts: tpl.texts.filter((x) => x.id !== layer.id) }, `delete:${Date.now()}`);
+          set({ selectedLayer: null });
+        }}
+      >
+        🗑 {t("text.delete")}
       </button>
     </Section>
   );

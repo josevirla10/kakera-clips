@@ -1,6 +1,8 @@
 import { isPreset } from "../core/template/library";
 import { isCustomized } from "../core/template/memory";
+import { useState } from "react";
 import type { Template } from "../core/template/types";
+import { importKclip } from "../kclip-actions";
 import { useT, useTDynamic } from "../i18n";
 import { useApp } from "../store";
 
@@ -35,6 +37,12 @@ function Thumb({ t }: { t: Template }) {
           />
         );
       })}
+      {t.images.map((x) => (
+        <rect key={x.id} x={x.rect.x * W} y={x.rect.y * H} width={x.rect.w * W} height={x.rect.h * H} rx={2} fill="#ffd60a" fillOpacity={0.35} stroke="#ffd60a" strokeWidth={0.8} strokeDasharray="2 1.5" />
+      ))}
+      {t.texts.map((x) => (
+        <rect key={x.id} x={x.rect.x * W + 4} y={(x.rect.y + x.rect.h / 2) * H - 3} width={Math.max(4, x.rect.w * W - 8)} height={6} rx={3} fill={x.color} fillOpacity={0.9} />
+      ))}
     </svg>
   );
 }
@@ -42,11 +50,22 @@ function Thumb({ t }: { t: Template }) {
 export function TemplatePicker() {
   const { templates, templateId, setTemplate, memory, resetTemplate, library } = useApp();
   const changed = (id: string) => isCustomized(memory, id) || !!library.overrides[id];
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const doImport = async () => {
+    const r = await importKclip(t("kclip.fileType")).catch(() => ({ ok: false as const, error: "invalid" as const }));
+    if (!r) return;
+    setNotice(r.ok ? { ok: true, text: t("kclip.imported", { name: r.name }) } : { ok: false, text: td(`kclip.errors.${r.error}`, r.error) });
+    setTimeout(() => setNotice(null), 5000);
+  };
   const t = useT();
   const td = useTDynamic();
   return (
     <aside className="templates">
-      <h3>{t("templates.title")}</h3>
+      <div className="templates-head">
+        <h3>{t("templates.title")}</h3>
+        <button className="small ghost" onClick={doImport} title={t("kclip.importTip")}>⇩ {t("kclip.import")}</button>
+      </div>
+      {notice && <p className={`tpl-notice ${notice.ok ? "ok" : "err"}`}>{notice.text}</p>}
       <div className="template-list">
         {templates.map((tpl) => (
           <div

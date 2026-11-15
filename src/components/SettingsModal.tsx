@@ -6,13 +6,15 @@ import { LOCALES, useI18n, useT, useTDynamic } from "../i18n";
 import { buildFileName, useSettings } from "../settings";
 import { AUTO_THEME, resolveTheme, THEMES, themeName, type Theme } from "../themes";
 import { useApp } from "../store";
+import { LogoThumb, pickAndImportLogo } from "./BrandAssets";
 import { ENCODER_LABEL, refreshEncoders } from "./ExportPanel";
 
-type Tab = "general" | "editor" | "export" | "advanced";
+type Tab = "general" | "editor" | "export" | "brand" | "advanced";
 const TABS: { id: Tab; icon: string }[] = [
   { id: "general", icon: "⚙" },
   { id: "editor", icon: "▣" },
   { id: "export", icon: "⇪" },
+  { id: "brand", icon: "★" },
   { id: "advanced", icon: "⌘" },
 ];
 
@@ -60,6 +62,7 @@ export function SettingsModal() {
           {tab === "general" && <GeneralTab />}
           {tab === "editor" && <EditorTab />}
           {tab === "export" && <ExportTab />}
+          {tab === "brand" && <BrandTab />}
           {tab === "advanced" && <AdvancedTab />}
         </section>
       </div>
@@ -277,6 +280,39 @@ function ExportTab() {
       </Row>
       <Row label={t("settings.export.reveal")}>
         <Switch checked={x.revealAfter} onChange={(v) => update("export", { revealAfter: v })} />
+      </Row>
+    </>
+  );
+}
+
+function BrandTab() {
+  const t = useT();
+  const b = useSettings((s) => s.settings.brand);
+  const update = useSettings((s) => s.update);
+  return (
+    <>
+      <h3>{t("settings.tabs.brand")}</h3>
+      <Row label={t("brand.handle")} hint={t("brand.handleHint")}>
+        <input type="text" className="wide plain" value={b.handle} maxLength={60} placeholder="@tucanal" onChange={(e) => update("brand", { handle: e.target.value })} />
+      </Row>
+      <Row label={t("brand.logos")} hint={t("brand.logosHint")} stacked>
+        <div className="brand-logos">
+          {b.logos.map((l, i) => (
+            <div key={l.asset} className="brand-logo">
+              <LogoThumb asset={l.asset} size={72} />
+              <input
+                type="text"
+                value={l.name}
+                maxLength={40}
+                onChange={(e) => update("brand", { logos: b.logos.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })}
+              />
+              <button className="small ghost" title={t("brand.remove")} onClick={() => update("brand", { logos: b.logos.filter((_, j) => j !== i) })}>✕</button>
+            </div>
+          ))}
+          <button className="brand-add" onClick={() => pickAndImportLogo(t("brand.imageFiles")).catch(() => null)}>
+            ＋<span>{t("brand.importImage")}</span>
+          </button>
+        </div>
       </Row>
     </>
   );

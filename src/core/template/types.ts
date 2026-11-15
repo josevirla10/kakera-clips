@@ -44,6 +44,37 @@ export const Background = z.discriminatedUnion("type", [
 ]);
 export type Background = z.infer<typeof Background>;
 
+/** Capa de texto: caja (x, y, w, h) donde el texto se ajusta en líneas y se centra en vertical. */
+export const TextLayer = z.object({
+  id: z.string(),
+  /** Admite variables: {title} = título del clip. */
+  text: z.string().max(500),
+  rect: NormRect,
+  font: z.string().default("Montserrat"),
+  /** Tamaño en px del canvas de salida (se reduce solo si el texto no cabe en la caja). */
+  size: z.number().min(8).max(400).default(72),
+  weight: z.number().int().min(100).max(900).default(900),
+  color: z.string().default("#ffffff"),
+  align: z.enum(["left", "center", "right"]).default("center"),
+  uppercase: z.boolean().default(false),
+  stroke: z.object({ width: z.number().min(0).max(40), color: z.string() }).optional(),
+  /** Etiqueta detrás del texto (ajustada al texto). */
+  background: z.object({ color: z.string(), opacity: z.number().min(0).max(1), radius: z.number().min(0) }).optional(),
+  shadow: z.boolean().default(true),
+});
+export type TextLayer = z.infer<typeof TextLayer>;
+
+/** Capa de imagen (logo / marca de agua). `asset` = archivo en la carpeta de imágenes de la app. */
+export const ImageLayer = z.object({
+  id: z.string(),
+  asset: z.string().regex(/^[a-f0-9]+\.png$/),
+  rect: NormRect,
+  opacity: z.number().min(0).max(1).default(1),
+  radius: z.number().min(0).default(0),
+  fit: z.enum(["contain", "cover"]).default("contain"),
+});
+export type ImageLayer = z.infer<typeof ImageLayer>;
+
 export const Template = z.object({
   id: z.string(),
   name: z.string(),
@@ -52,6 +83,10 @@ export const Template = z.object({
   background: Background,
   /** Orden de dibujo: el primero queda abajo. */
   slots: z.array(Slot).min(1),
+  /** Imágenes (logos), por encima de los slots y por debajo de los textos. */
+  images: z.array(ImageLayer).default([]),
+  /** Textos, siempre por encima de todo. */
+  texts: z.array(TextLayer).default([]),
 });
 export type Template = z.infer<typeof Template>;
 

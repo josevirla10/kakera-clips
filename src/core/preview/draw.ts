@@ -8,11 +8,14 @@ import {
   containDest,
   coverSource,
   effectiveRadius,
+  rectPx,
   slotPx,
   sourcePx,
 } from "../geometry";
 import type { AssetSpec } from "../render/ffmpeg";
 import type { SourceCrops, Template, VideoInfo } from "../template/types";
+import { drawTextLayer, loadTextFont, type TextVars } from "../text";
+import { drawImageLayer, ensureImage, getImage } from "../images";
 
 let blurCanvas: HTMLCanvasElement | null = null;
 
@@ -64,6 +67,7 @@ export function drawFrame(
   info: VideoInfo,
   t: Template,
   crops: SourceCrops,
+  vars: TextVars = {},
 ) {
   const W = t.canvas.w;
   const H = t.canvas.h;
@@ -118,6 +122,10 @@ export function drawFrame(
     const border = slot.style.border;
     if (border && border.width > 0) strokeBorder(ctx, px.x, px.y, px.w, px.h, r, border.width, border.color);
   }
+
+  // Imágenes (logos) y textos encima de todo
+  for (const layer of t.images) drawImageLayer(ctx, layer, rectPx(t, layer.rect), getImage(layer.asset));
+  for (const layer of t.texts) drawTextLayer(ctx, layer, rectPx(t, layer.rect), vars);
 }
 
 function strokeBorder(
@@ -136,13 +144,18 @@ function strokeBorder(
   ctx.restore();
 }
 
-/** Genera el PNG de un asset (máscara blanca/negra o borde transparente) para FFmpeg. */
-export async function renderAssetPng(spec: AssetSpec): Promise<Uint8Array> {
+/** Genera el PNG de un asset (máscara, borde o texto) para FFmpeg. */
+export async function renderAssetPng(spec: AssetSpec, vars: TextVars = {}): Promise<Uint8Array> {
   const c = document.createElement("canvas");
   c.width = spec.w;
   c.height = spec.h;
   const ctx = c.getContext("2d")!;
-  if (spec.kind === "mask") {
+  if (spec.kind === "image" && spec.image) {
+    drawImageLayer(ctx, spec.image, { x: 0, y: 0, w: spec.w, h: spec.h }, await ensureImage(spec.image.asset));
+  } else if (spec.kind === "text" && spec.text) {
+    await loadTextFont(spec.text);
+    drawTextLayer(ctx, spec.text, { x: 0, y: 0, w: spec.w, h: spec.h }, vars);
+  } else if (spec.kind === "mask") {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, spec.w, spec.h);
     ctx.fillStyle = "#fff";

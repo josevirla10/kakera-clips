@@ -40,6 +40,11 @@ export interface Settings {
   advanced: {
     ffmpegDir: string | null;
   };
+  /** Brand kit: logos guardados y @usuario ({handle} en los textos). */
+  brand: {
+    handle: string;
+    logos: { asset: string; name: string }[];
+  };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -63,6 +68,7 @@ export const DEFAULT_SETTINGS: Settings = {
     revealAfter: false,
   },
   advanced: { ffmpegDir: null },
+  brand: { handle: "", logos: [] },
 };
 
 /** Mezcla lo guardado con los valores por defecto (tolera archivos viejos o incompletos). */

@@ -58,7 +58,11 @@
     "customized": "Tiene cambios guardados",
     "reset": "Restablecer plantilla",
     "resetTip": "Restablecer: vuelve al diseño y los recortes originales",
-    "mine": "Plantilla propia"
+    "mine": "Plantilla propia",
+    "titled": {
+      "name": "Con título",
+      "description": "Título arriba, gameplay 16:9 y cámara debajo"
+    }
   },
   "preview": {
     "safeZones": "Zonas seguras (TikTok / Shorts / Reels)",
@@ -109,7 +113,8 @@
       "general": "General",
       "editor": "Editor",
       "export": "Exportación",
-      "advanced": "Avanzado"
+      "advanced": "Avanzado",
+      "brand": "Marca"
     },
     "general": {
       "language": "Idioma",
@@ -239,6 +244,60 @@
       "done": "Listo",
       "error": "Error",
       "cancelled": "Cancelado"
+    }
+  },
+  "text": {
+    "layer": "Texto",
+    "selected": "Texto seleccionado",
+    "content": "Contenido",
+    "contentHint": "Escribe el texto. {title} se reemplaza por el título de cada clip.",
+    "insertVar": "Insertar variable",
+    "font": "Fuente",
+    "size": "Tamaño máximo",
+    "sizeHint": "Si el texto no cabe en la caja, se reduce solo",
+    "weight": "Grosor",
+    "regular": "Normal",
+    "bold": "Negrita",
+    "black": "Extra",
+    "style": "Estilo",
+    "uppercase": "Mayúsculas",
+    "shadow": "Sombra",
+    "stroke": "Contorno",
+    "background": "Etiqueta de fondo",
+    "backgroundHint": "Opacidad de la etiqueta detrás del texto (0 = sin etiqueta)",
+    "delete": "Eliminar texto",
+    "titlePlaceholder": "Título del clip (rellena {title})"
+  },
+  "brand": {
+    "logo": "Logo",
+    "logos": "Logos",
+    "logosHint": "Tus imágenes (PNG con transparencia funciona mejor). Se usan en las plantillas con «＋ Logo».",
+    "handle": "Tu @usuario",
+    "handleHint": "Se muestra en los textos que usan {handle}.",
+    "importImage": "Importar imagen…",
+    "imageFiles": "Imágenes",
+    "noLogos": "Aún no tienes logos guardados.",
+    "selected": "Logo seleccionado",
+    "replace": "Cambiar por este logo",
+    "opacity": "Opacidad",
+    "deleteLayer": "Quitar logo de la plantilla",
+    "remove": "Quitar del brand kit (las plantillas que lo usan lo conservan)"
+  },
+  "kclip": {
+    "export": "Exportar",
+    "exportTip": "Guardar esta plantilla como archivo .kclip para compartirla",
+    "import": "Importar",
+    "importTip": "Importar una plantilla .kclip",
+    "fileType": "Plantilla de Kakera Clips",
+    "exported": "Guardada como {file}",
+    "exportFailed": "No se pudo exportar: {detail}",
+    "imported": "Plantilla «{name}» importada",
+    "errors": {
+      "not_json": "El archivo no es una plantilla válida.",
+      "not_kclip": "El archivo no es una plantilla de Kakera Clips.",
+      "newer_version": "La plantilla es de una versión más nueva de Kakera Clips.",
+      "invalid": "La plantilla está dañada o incompleta.",
+      "read_failed": "No se pudo leer el archivo."
     }
   }
 }

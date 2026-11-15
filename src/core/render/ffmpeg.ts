@@ -6,21 +6,26 @@ import {
   BLUR_DOWNSCALE,
   blurRadiusSmall,
   effectiveRadius,
+  rectPx,
   slotPx,
   sourcePx,
 } from "../geometry";
-import type { SourceCrops, Template, VideoInfo } from "../template/types";
+import type { ImageLayer, SourceCrops, Template, TextLayer, VideoInfo } from "../template/types";
 import type { Bitrate } from "./presets";
 
 /** Imagen auxiliar que el frontend genera (máscara de esquinas o borde) para un slot. */
 export interface AssetSpec {
   key: string;
-  kind: "mask" | "border";
+  kind: "mask" | "border" | "text" | "image";
   w: number;
   h: number;
   radius: number;
   borderWidth?: number;
   color?: string;
+  /** Solo para kind "text": la capa a dibujar (con las variables del clip). */
+  text?: TextLayer;
+  /** Solo para kind "image". */
+  image?: ImageLayer;
 }
 
 export function requiredAssets(t: Template): AssetSpec[] {
@@ -40,6 +45,14 @@ export function requiredAssets(t: Template): AssetSpec[] {
         borderWidth: b.width,
         color: b.color,
       });
+  }
+  for (const layer of t.images) {
+    const px = rectPx(t, layer.rect);
+    out.push({ key: `${layer.id}-img`, kind: "image", w: px.w, h: px.h, radius: 0, image: layer });
+  }
+  for (const layer of t.texts) {
+    const px = rectPx(t, layer.rect);
+    out.push({ key: `${layer.id}-text`, kind: "text", w: px.w, h: px.h, radius: 0, text: layer });
   }
   return out;
 }
@@ -170,6 +183,24 @@ export function buildFilterGraph(
       f.push(`${last}[b${i}]overlay=${px.x}:${px.y}:format=auto[cb${i}]`);
       last = `[cb${i}]`;
     }
+  });
+
+  // Imágenes y textos: PNG generados con el mismo código que la vista previa
+  t.images.forEach((layer, i) => {
+    const idx = assetInput(`${layer.id}-img`);
+    if (idx === undefined) return;
+    const px = rectPx(t, layer.rect);
+    f.push(`[${idx}:v]format=rgba[im${i}]`);
+    f.push(`${last}[im${i}]overlay=${px.x}:${px.y}:format=auto[ci${i}]`);
+    last = `[ci${i}]`;
+  });
+  t.texts.forEach((layer, i) => {
+    const idx = assetInput(`${layer.id}-text`);
+    if (idx === undefined) return;
+    const px = rectPx(t, layer.rect);
+    f.push(`[${idx}:v]format=rgba[tx${i}]`);
+    f.push(`${last}[tx${i}]overlay=${px.x}:${px.y}:format=auto[ct${i}]`);
+    last = `[ct${i}]`;
   });
 
   const scale = outSize && (outSize.w !== W || outSize.h !== H) ? `scale=${outSize.w}:${outSize.h}:flags=lanczos,` : "";

@@ -3,7 +3,7 @@
  * con imán a bordes, centro y a los demás slots. Coordenadas normalizadas (0–1) del canvas.
  */
 import { clampRect, resizeRect, type Handle } from "./crop";
-import type { NormRect, Slot, Template } from "./template/types";
+import type { ImageLayer, NormRect, Slot, Template, TextLayer } from "./template/types";
 
 export interface Targets {
   x: number[];
@@ -14,11 +14,11 @@ export interface Guides {
   y: number[];
 }
 
-/** Líneas a las que se imanta un slot: bordes y centro del canvas, y bordes/centros de los otros slots. */
+/** Líneas a las que se imanta una capa: bordes y centro del canvas, y bordes/centros de las otras capas (espacios y textos). */
 export function snapTargets(t: Template, excludeId?: string): Targets {
   const x = [0, 0.5, 1];
   const y = [0, 0.5, 1];
-  for (const s of t.slots) {
+  for (const s of [...t.slots, ...t.images, ...t.texts]) {
     if (s.id === excludeId) continue;
     x.push(s.rect.x, s.rect.x + s.rect.w / 2, s.rect.x + s.rect.w);
     y.push(s.rect.y, s.rect.y + s.rect.h / 2, s.rect.y + s.rect.h);
@@ -93,9 +93,9 @@ export function resizeSlot(
   return { rect: r, guides };
 }
 
-/** Id libre para un slot nuevo dentro de la plantilla. */
+/** Id libre para una capa nueva (espacio o texto) dentro de la plantilla. */
 export function nextSlotId(t: Template, base: string): string {
-  const ids = new Set(t.slots.map((s) => s.id));
+  const ids = new Set([...t.slots, ...t.images, ...t.texts].map((s) => s.id));
   if (!ids.has(base)) return base;
   let i = 2;
   while (ids.has(`${base}-${i}`)) i++;
@@ -125,4 +125,30 @@ export function reorderSlot(t: Template, id: string, dir: 1 | -1 | "front" | "ba
   const j = dir === "front" ? slots.length : dir === "back" ? 0 : Math.max(0, Math.min(slots.length, i + dir));
   slots.splice(j, 0, s);
   return { ...t, slots };
+}
+
+/** Texto nuevo centrado en la parte superior. */
+export function newText(t: Template): TextLayer {
+  return {
+    id: nextSlotId(t, "text"),
+    text: "{title}",
+    rect: { x: 0.08, y: 0.08, w: 0.84, h: 0.12 },
+    font: "Montserrat",
+    size: 80,
+    weight: 900,
+    color: "#ffffff",
+    align: "center",
+    uppercase: true,
+    stroke: { width: 8, color: "#000000" },
+    shadow: true,
+  };
+}
+
+/** Logo nuevo: abajo a la derecha, con la proporción de la imagen, como marca de agua. */
+export function newImage(t: Template, asset: string, imgW: number, imgH: number): ImageLayer {
+  const wPx = t.canvas.w * 0.28;
+  const hPx = Math.min(t.canvas.h * 0.12, (wPx * imgH) / Math.max(1, imgW));
+  const w = (hPx * imgW) / Math.max(1, imgH) / t.canvas.w;
+  const h = hPx / t.canvas.h;
+  return { id: nextSlotId(t, "logo"), asset, rect: { x: 0.96 - w, y: 0.86 - h, w, h }, opacity: 0.9, radius: 0, fit: "contain" };
 }

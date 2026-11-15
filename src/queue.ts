@@ -11,6 +11,7 @@ import { renderAssetPng } from "./core/preview/draw";
 import { buildRenderArgs, requiredAssets, type Encoder, type Quality } from "./core/render/ffmpeg";
 import { findPreset, outputSize, presetBitrate } from "./core/render/presets";
 import type { SourceCrops, Template, VideoInfo } from "./core/template/types";
+import type { TextVars } from "./core/text";
 import { getSettings } from "./settings";
 
 export type JobStatus = "pending" | "preparing" | "rendering" | "done" | "error" | "cancelled";
@@ -29,6 +30,8 @@ export interface Job {
   encoder: Encoder;
   quality: Quality;
   audioBitrate: number;
+  /** Variables de texto del clip ({title}). */
+  vars: TextVars;
   status: JobStatus;
   progress: number;
   speed: string;
@@ -102,7 +105,7 @@ async function pump() {
   try {
     const assets: Record<string, string> = {};
     for (const spec of requiredAssets(job.template)) {
-      const bytes = await renderAssetPng(spec);
+      const bytes = await renderAssetPng(spec, job.vars);
       assets[spec.key] = await invoke<string>("write_temp_file", {
         name: `${job.id}-${spec.key}.png`,
         bytes: Array.from(bytes),

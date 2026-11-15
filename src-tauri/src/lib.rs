@@ -1,3 +1,4 @@
+mod assets;
 mod ffmpeg;
 mod settings;
 
@@ -25,6 +26,12 @@ pub fn run() {
             settings::save_memory,
             settings::load_templates,
             settings::save_templates,
+            assets::save_asset,
+            assets::read_asset,
+            assets::delete_asset,
+            assets::read_user_file,
+            assets::read_text_file,
+            assets::write_text_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -45,9 +45,11 @@ interface AppState {
   /** Recorte seleccionado en el editor (recibe flechas del teclado). */
   selectedRole: SourceRole | null;
 
+  /** Título del clip: rellena {title} en los textos de la plantilla. */
+  clipTitle: string;
   /** Modo "Editar diseño" sobre el 9:16. */
   editMode: boolean;
-  selectedSlot: string | null;
+  selectedLayer: string | null;
   past: LibraryFile[];
   future: LibraryFile[];
   historyKey: string | null;
@@ -74,6 +76,8 @@ interface AppState {
   undo: () => void;
   redo: () => void;
   duplicateTemplate: (id: string, name: string) => void;
+  /** Añade una plantilla (p. ej. importada de .kclip) como propia, con id nuevo, y la activa. */
+  addCustomTemplate: (t: Template) => void;
   deleteTemplate: (id: string) => void;
 }
 
@@ -92,9 +96,9 @@ function withLibrary(s: AppState, library: LibraryFile): Partial<AppState> {
   const active = templates.find((t) => t.id === s.templateId);
   if (!active) {
     patch.templateId = templates[0].id;
-    patch.selectedSlot = null;
-  } else if (s.selectedSlot && !active.slots.some((sl) => sl.id === s.selectedSlot)) {
-    patch.selectedSlot = null;
+    patch.selectedLayer = null;
+  } else if (s.selectedLayer && ![...active.slots, ...active.images, ...active.texts].some((l) => l.id === s.selectedLayer)) {
+    patch.selectedLayer = null;
   }
   return patch;
 }
@@ -116,8 +120,9 @@ export const useApp = create<AppState>((set, get) => ({
   encoders: [],
   videoEl: null,
   selectedRole: null,
+  clipTitle: "",
   editMode: false,
-  selectedSlot: null,
+  selectedLayer: null,
   past: [],
   future: [],
   historyKey: null,
@@ -141,7 +146,7 @@ export const useApp = create<AppState>((set, get) => ({
       // Cada plantilla recuerda sus recortes; si nunca se editó, parte de los actuales.
       const saved = s.memory.templates[templateId]?.crops;
       const crops = saved ?? seedCrops(s.crops, findTemplate(s, templateId), locks(), s.info ?? undefined);
-      return { templateId, crops, selectedSlot: null, memory: { ...s.memory, lastTemplateId: templateId } };
+      return { templateId, crops, selectedLayer: null, memory: { ...s.memory, lastTemplateId: templateId } };
     }),
   fitCrop: (role) =>
     set((s) => {
@@ -221,8 +226,23 @@ export const useApp = create<AppState>((set, get) => ({
         ...withLibrary(s, lib),
         templateId: newId,
         crops,
-        selectedSlot: null,
+        selectedLayer: null,
         memory: { ...s.memory, lastTemplateId: newId, templates: { ...s.memory.templates, [newId]: { crops } } },
+        past: [...s.past, s.library].slice(-HISTORY_LIMIT),
+        future: [],
+        historyKey: null,
+      };
+    }),
+  addCustomTemplate: (t) =>
+    set((s) => {
+      const { lib, id } = duplicateTemplate(s.library, t, t.name);
+      const crops = s.crops;
+      return {
+        ...withLibrary(s, lib),
+        templateId: id,
+        selectedLayer: null,
+        memory: { ...s.memory, lastTemplateId: id },
+        crops: seedCrops(crops, t, locks(), s.info ?? undefined),
         past: [...s.past, s.library].slice(-HISTORY_LIMIT),
         future: [],
         historyKey: null,
