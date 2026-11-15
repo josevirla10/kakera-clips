@@ -408,3 +408,42 @@ input.color { width: 34px; height: 28px; padding: 2px; border: 1px solid var(--l
 button.danger-ghost { background: transparent; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
 button.small.primary { padding: 4px 12px; }
 .insp-head { position: sticky; top: -10px; z-index: 2; background: var(--panel); margin-top: -10px; padding-top: 10px; }
+
+/* ===== Exportación y cola (Fase 3) ===== */
+.menu-anchor { position: relative; }
+.popover {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 15;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); padding: 12px; animation: pop 0.12s ease-out;
+}
+.popover h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.preset-menu { width: 300px; display: flex; flex-direction: column; gap: 4px; }
+.check-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-radius: 8px; cursor: pointer; }
+.check-row:hover { background: var(--panel-2); }
+.check-row span { display: flex; flex-direction: column; font-size: 13px; flex: 1; }
+.check-row small { color: var(--muted); font-size: 11px; }
+.warn-dot { font-style: normal; color: var(--warn); }
+.preset-menu .primary { margin-top: 6px; }
+.queue-btn { display: flex; align-items: center; gap: 8px; min-width: 64px; justify-content: center; }
+.queue-btn .count { background: var(--accent); color: var(--on-accent); border-radius: 999px; font-size: 11px; padding: 0 7px; line-height: 18px; }
+.mini-bar { width: 46px; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; display: inline-block; }
+.mini-bar span { display: block; height: 100%; background: var(--accent-gradient, var(--accent)); transition: width 0.2s; }
+.queue-panel { width: 440px; max-height: 70vh; overflow-y: auto; }
+.queue-head { display: flex; align-items: center; justify-content: space-between; }
+.queue-head h4 { margin: 0; }
+.queue-empty { font-size: 12.5px; margin: 14px 4px; }
+.queue-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.job { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+.job.rendering, .job.preparing { border-color: var(--accent); }
+.job-icon { width: 18px; text-align: center; margin-top: 1px; }
+.job.done .job-icon { color: var(--ok); }
+.job.error .job-icon { color: var(--danger); }
+.job.cancelled { opacity: 0.6; }
+.job-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.job-file { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job-meta { font-size: 11px; color: var(--muted); }
+.job-progress { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.job-progress .bar { flex: 1; width: auto; }
+.job-error { font-size: 11px; color: var(--danger); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job-actions { display: flex; gap: 2px; }
+.job-actions button { padding: 3px 7px; }

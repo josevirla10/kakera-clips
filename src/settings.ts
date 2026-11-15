@@ -25,6 +25,8 @@ export interface Settings {
     defaultClipLength: number;
   };
   export: {
+    /** Preset de exportación elegido (ver core/render/presets.ts). */
+    preset: string;
     encoder: Encoder | "auto";
     fps: "source" | 30 | 60;
     quality: Quality;
@@ -50,6 +52,7 @@ export const DEFAULT_SETTINGS: Settings = {
     defaultClipLength: 30,
   },
   export: {
+    preset: "best",
     encoder: "auto",
     fps: "source",
     quality: "balanced",

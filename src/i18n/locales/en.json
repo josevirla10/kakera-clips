@@ -82,10 +82,14 @@
     "cpu": "CPU (x264)",
     "export": "Export 9:16",
     "cancel": "Cancel",
-    "done": "✓ Done · show in folder",
-    "error": "✕ Error (hover to see)",
-    "cancelled": "Export cancelled",
-    "fileType": "MP4 video"
+    "fileType": "MP4 video",
+    "preset": "Clip destination",
+    "addQueue": "Add to queue",
+    "addQueueTip": "Add to the export queue (you can pick several destinations at once)",
+    "choosePresets": "Add to the queue for…",
+    "addN": "Add {count} to the queue",
+    "tooLong": "Over {max}",
+    "tooLongTip": "The clip is {len} long: {preset} recommends at most {max}. It will still be exported."
   },
   "errors": {
     "ffprobe_missing": "ffprobe was not found. Install FFmpeg or add it to your PATH.",
@@ -196,5 +200,45 @@
     "backward": "Backward",
     "toBack": "Send to back",
     "deleteSlot": "Delete slot"
+  },
+  "presets": {
+    "best": {
+      "name": "Best quality",
+      "desc": "1080×1920 · up to 60 fps · no limit"
+    },
+    "tiktok": {
+      "name": "TikTok",
+      "desc": "1080×1920 · up to 60 fps · max 10 min"
+    },
+    "shorts": {
+      "name": "YouTube Shorts",
+      "desc": "1080×1920 · up to 60 fps · max 3 min"
+    },
+    "reels": {
+      "name": "Instagram Reels",
+      "desc": "1080×1920 · 30 fps · max 3 min"
+    },
+    "light": {
+      "name": "Light (≤10 MB)",
+      "desc": "720×1280 · 30 fps · for WhatsApp or Discord"
+    }
+  },
+  "queue": {
+    "title": "Export queue",
+    "short": "☰ Queue",
+    "empty": "The queue is empty. Use “Export” or “＋ Add to queue”.",
+    "clear": "Clear finished",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "reveal": "Show in folder",
+    "remove": "Remove from list",
+    "status": {
+      "pending": "Waiting",
+      "preparing": "Preparing",
+      "rendering": "Exporting",
+      "done": "Done",
+      "error": "Error",
+      "cancelled": "Cancelled"
+    }
   }
 }

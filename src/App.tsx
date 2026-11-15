@@ -12,6 +12,7 @@ import { TemplatePicker } from "./components/TemplatePicker";
 import { Timeline } from "./components/Timeline";
 import type { VideoInfo } from "./core/template/types";
 import { useT, useTDynamic } from "./i18n";
+import { initQueue } from "./queue";
 import { useSettings } from "./settings";
 import { useApp } from "./store";
 
@@ -47,6 +48,7 @@ export default function App() {
 
   // Primero la configuración (incluye la carpeta de FFmpeg), luego detectar encoders.
   useEffect(() => {
+    initQueue();
     useSettings.getState().load().then(() => {
       useApp.getState().loadPersisted();
       refreshEncoders();

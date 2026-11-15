@@ -18,6 +18,7 @@ pub fn run() {
             ffmpeg::cancel_render,
             ffmpeg::set_ffmpeg_dir,
             ffmpeg::ffmpeg_version,
+            ffmpeg::unique_path,
             settings::load_settings,
             settings::save_settings,
             settings::load_memory,

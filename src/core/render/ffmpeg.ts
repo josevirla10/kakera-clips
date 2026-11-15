@@ -10,6 +10,7 @@ import {
   sourcePx,
 } from "../geometry";
 import type { SourceCrops, Template, VideoInfo } from "../template/types";
+import type { Bitrate } from "./presets";
 
 /** Imagen auxiliar que el frontend genera (máscara de esquinas o borde) para un slot. */
 export interface AssetSpec {
@@ -58,6 +59,10 @@ export interface RenderJob {
   quality?: Quality;
   /** kbps */
   audioBitrate?: number;
+  /** Bitrate fijo o tope (según el preset). */
+  bitrate?: Bitrate;
+  /** Tamaño final si difiere del canvas (p. ej. 720×1280). */
+  outSize?: { w: number; h: number };
   /** Rutas de los PNG auxiliares, por `AssetSpec.key`. */
   assets: Record<string, string>;
 }
@@ -70,17 +75,36 @@ export type Quality = "high" | "balanced" | "small";
 /** Parámetro de calidad por encoder: menor = mejor calidad / archivo más grande. */
 const QUALITY_LEVEL: Record<Quality, number> = { high: 18, balanced: 21, small: 25 };
 
-export function encoderArgs(enc: Encoder, quality: Quality = "balanced"): string[] {
+export function encoderArgs(enc: Encoder, quality: Quality = "balanced", bitrate: Bitrate = {}): string[] {
   const q = QUALITY_LEVEL[quality];
+  const k = (n: number) => `${Math.round(n)}k`;
+  // Modo tamaño objetivo: bitrate medio fijo con picos acotados
+  if (bitrate.targetK) {
+    const b = bitrate.targetK;
+    const peak = ["-maxrate", k(b * 1.3), "-bufsize", k(b * 2)];
+    switch (enc) {
+      case "h264_nvenc": return ["-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-b:v", k(b), ...peak];
+      case "h264_amf": return ["-c:v", "h264_amf", "-quality", "quality", "-rc", "vbr_peak", "-b:v", k(b), "-maxrate", k(b * 1.3)];
+      case "h264_qsv": return ["-c:v", "h264_qsv", "-b:v", k(b), "-maxrate", k(b * 1.3)];
+      default: return ["-c:v", "libx264", "-preset", "medium", "-b:v", k(b), ...peak];
+    }
+  }
+  // Calidad constante, opcionalmente con tope de bitrate
+  const cap = bitrate.maxK ? ["-maxrate", k(bitrate.maxK), "-bufsize", k(bitrate.maxK * 2)] : [];
   switch (enc) {
     case "h264_nvenc":
-      return ["-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", String(q + 1), "-b:v", "0"];
+      return ["-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", String(q + 1), "-b:v", "0", ...cap];
     case "h264_amf":
-      return ["-c:v", "h264_amf", "-quality", "quality", "-rc", "cqp", "-qp_i", String(q), "-qp_p", String(q + 2)];
+      // CQP no admite tope: con tope se usa VBR con pico
+      return bitrate.maxK
+        ? ["-c:v", "h264_amf", "-quality", "quality", "-rc", "vbr_peak", "-b:v", k(bitrate.maxK * 0.7), "-maxrate", k(bitrate.maxK)]
+        : ["-c:v", "h264_amf", "-quality", "quality", "-rc", "cqp", "-qp_i", String(q), "-qp_p", String(q + 2)];
     case "h264_qsv":
-      return ["-c:v", "h264_qsv", "-global_quality", String(q + 1)];
+      return bitrate.maxK
+        ? ["-c:v", "h264_qsv", "-b:v", k(bitrate.maxK * 0.7), "-maxrate", k(bitrate.maxK)]
+        : ["-c:v", "h264_qsv", "-global_quality", String(q + 1)];
     default:
-      return ["-c:v", "libx264", "-preset", "medium", "-crf", String(q)];
+      return ["-c:v", "libx264", "-preset", "medium", "-crf", String(q), ...cap];
   }
 }
 
@@ -90,6 +114,7 @@ export function buildFilterGraph(
   video: VideoInfo,
   fps: number,
   assetInput: (key: string) => number | undefined,
+  outSize?: { w: number; h: number },
 ): string {
   const W = t.canvas.w;
   const H = t.canvas.h;
@@ -147,7 +172,8 @@ export function buildFilterGraph(
     }
   });
 
-  f.push(`${last}fps=${fps},format=yuv420p[vout]`);
+  const scale = outSize && (outSize.w !== W || outSize.h !== H) ? `scale=${outSize.w}:${outSize.h}:flags=lanczos,` : "";
+  f.push(`${last}${scale}fps=${fps},format=yuv420p[vout]`);
   return f.join(";\n");
 }
 
@@ -164,11 +190,11 @@ export function buildRenderArgs(job: RenderJob): string[] {
     args.push("-loop", "1", "-framerate", String(job.fps), "-i", path);
   });
 
-  const graph = buildFilterGraph(job.template, job.crops, job.video, job.fps, (k) => indexOf[k]);
+  const graph = buildFilterGraph(job.template, job.crops, job.video, job.fps, (k) => indexOf[k], job.outSize);
   args.push("-filter_complex", graph, "-map", "[vout]");
   if (job.video.hasAudio) args.push("-map", "0:a:0?", "-c:a", "aac", "-b:a", `${job.audioBitrate ?? 192}k`);
   args.push(
-    ...encoderArgs(job.encoder, job.quality),
+    ...encoderArgs(job.encoder, job.quality, job.bitrate),
     "-pix_fmt", "yuv420p",
     "-r", String(job.fps),
     "-t", t3(duration),

@@ -7,6 +7,7 @@ import { slotPx, sourcePx } from "../geometry";
 import { DEFAULT_CROPS, PRESETS } from "../template/presets";
 import { Template } from "../template/types";
 import { buildFilterGraph, buildRenderArgs, requiredAssets } from "./ffmpeg";
+import { findPreset, outputSize, presetBitrate } from "./presets";
 
 const VIDEO = { width: 1920, height: 1080, duration: 10, fps: 60, hasAudio: true, codec: "h264" };
 
@@ -106,5 +107,20 @@ describe.skipIf(!hasFfmpeg)("render real con FFmpeg", () => {
     const j = JSON.parse(probe);
     expect(j.streams[0]).toMatchObject({ width: 1080, height: 1920 });
     expect(Number(j.format.duration)).toBeCloseTo(1, 0);
+  }, 60_000);
+
+  it("preset ligero: 720×1280 a 30 fps con bitrate objetivo", () => {
+    const t = PRESETS[0];
+    const preset = findPreset("light");
+    const output = join(dir, "light.mp4");
+    const args = buildRenderArgs({
+      template: t, crops: DEFAULT_CROPS, video: VIDEO, input, output,
+      start: 0, end: 1.5, fps: preset.maxFps, encoder: "libx264", assets: {},
+      audioBitrate: 128, bitrate: presetBitrate(preset, 1.5, 128), outSize: outputSize(preset, t.canvas),
+    });
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args]);
+    const j = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0",
+      "-show_entries", "stream=width,height,r_frame_rate", "-of", "json", output]).toString());
+    expect(j.streams[0]).toMatchObject({ width: 720, height: 1280, r_frame_rate: "30/1" });
   }, 60_000);
 });

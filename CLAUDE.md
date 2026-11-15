@@ -21,11 +21,12 @@ App de escritorio para Windows (Tauri 2 + React/TS + FFmpeg) que convierte video
 - **Temas** (`src/themes/`): un JSON por tema autodetectado (como los idiomas). `medianoche.json` es la referencia de claves; cada color se publica como variable CSS `--<clave>` (`applyTheme`). `accent-gradient` es opcional. `"auto"` sigue el modo claro/oscuro de Windows. Un test valida claves y formato de color. Los nombres de los temas NO usan marcas (nada de "YouTube", "TikTok"...).
 - **Biblioteca de plantillas** (`src/core/template/library.ts`): `templates.json` guarda `overrides` (diseños de fábrica editados, ↺ los borra) y `custom` (plantillas propias). `store.templates` siempre es `buildTemplates(library)`; toda edición pasa por `updateTemplate(t, historyKey)` (misma clave = un solo paso de deshacer). Historial `past`/`future` de la biblioteca completa.
 - **Editor de diseño**: `LayoutEditor.tsx` (capa sobre el 9:16) + `Inspector.tsx` (panel). Matemática pura en `src/core/layout.ts` (imán a canvas y otros slots, redimensionar, reordenar, slots nuevos).
+- **Exportación** (Fase 3): presets en `src/core/render/presets.ts` (resolución, tope de fps, bitrate con tope o tamaño objetivo, duración recomendada). Todo export pasa por la **cola** (`src/queue.ts`): cada trabajo guarda copia de plantilla/recortes/tramo, se renderiza de uno en uno y los eventos `render-progress`/`render-done` se aplican al trabajo en curso (listeners idempotentes por StrictMode). `unique_path` (Rust) evita pisar archivos.
 - **Errores del backend**: Rust devuelve códigos (`codigo` o `codigo:detalle`), el frontend los traduce con `errors.<codigo>`.
 - **Configuración** (`src/settings.ts`): zustand y `settings.json` en la carpeta de config de la app (comandos Rust `load_settings`/`save_settings`, escritura atómica). `mergeSettings` tolera archivos viejos. Las preferencias persistentes (proporción, imán, zonas seguras, encoder, fps, calidad, carpeta, patrón de nombre, carpeta de FFmpeg, idioma, tema) viven SOLO aquí, no en `store.ts`. Modal: `SettingsModal.tsx` (Ctrl+,).
 
 ## Hoja de ruta
-F0 prueba técnica ✅ · F1 importar/timeline (básico ✅) · F2 editor de plantillas ✅ · F3 export/presets/cola · F4 biblioteca/brand kit/.kclip · F5 detección de cámara, cambio de layout por marcadores, zoom keyframes, proxies · Futuro: subtítulos Whisper, import Twitch, highlights.
+F0 prueba técnica ✅ · F1 importar/timeline (básico ✅) · F2 editor de plantillas ✅ · F3 export/presets/cola ✅ · F4 biblioteca/brand kit/.kclip · F5 detección de cámara, cambio de layout por marcadores, zoom keyframes, proxies · Futuro: subtítulos Whisper, import Twitch, highlights.
 
 ## Convenciones
 - Comentarios de código en español; la UI es multidioma (es/en).

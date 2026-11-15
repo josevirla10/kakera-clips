@@ -18,12 +18,6 @@ import { DEFAULT_CROPS, PRESETS } from "./core/template/presets";
 import type { NormRect, SourceCrops, SourceRole, Template, VideoInfo } from "./core/template/types";
 import { getSettings } from "./settings";
 
-export type RenderStatus =
-  | { state: "idle" }
-  | { state: "rendering"; progress: number; speed: string; output: string }
-  | { state: "done"; output: string }
-  | { state: "error"; message: string };
-
 const HISTORY_LIMIT = 100;
 
 interface AppState {
@@ -47,7 +41,6 @@ interface AppState {
   playing: boolean;
   /** Encoders que funcionan en este equipo (detectados al arrancar). */
   encoders: Encoder[];
-  render: RenderStatus;
   videoEl: HTMLVideoElement | null;
   /** Recorte seleccionado en el editor (recibe flechas del teclado). */
   selectedRole: SourceRole | null;
@@ -121,7 +114,6 @@ export const useApp = create<AppState>((set, get) => ({
   currentTime: 0,
   playing: false,
   encoders: [],
-  render: { state: "idle" },
   videoEl: null,
   selectedRole: null,
   editMode: false,
@@ -142,7 +134,6 @@ export const useApp = create<AppState>((set, get) => ({
         inPoint: 0,
         outPoint: Math.min(info.duration, getSettings().editor.defaultClipLength),
         currentTime: 0,
-        render: { state: "idle" },
       };
     }),
   setTemplate: (templateId) =>

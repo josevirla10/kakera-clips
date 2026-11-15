@@ -222,3 +222,22 @@ pub fn ffmpeg_version(app: AppHandle) -> Result<String, String> {
     let text = String::from_utf8_lossy(&out.stdout);
     Ok(text.lines().next().unwrap_or("").to_string())
 }
+
+/// Devuelve `path` o, si ya existe en disco o está en `reserved` (otros trabajos de la cola),
+/// la primera variante libre: `nombre-2.mp4`, `nombre-3.mp4`...
+#[tauri::command]
+pub fn unique_path(path: String, reserved: Vec<String>) -> String {
+    let taken = |p: &std::path::Path| p.exists() || reserved.iter().any(|r| r.eq_ignore_ascii_case(&p.to_string_lossy()));
+    let original = std::path::PathBuf::from(&path);
+    if !taken(&original) {
+        return path;
+    }
+    let stem = original.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    let ext = original.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    let dir = original.parent().map(|d| d.to_path_buf()).unwrap_or_default();
+    (2..10_000)
+        .map(|i| dir.join(format!("{stem}-{i}{ext}")))
+        .find(|p| !taken(p))
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or(path)
+}

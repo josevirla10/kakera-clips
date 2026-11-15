@@ -1,13 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { save } from "@tauri-apps/plugin-dialog";
-import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { useEffect, useRef } from "react";
-import { renderAssetPng } from "../core/preview/draw";
-import { buildRenderArgs, requiredAssets, type Encoder } from "../core/render/ffmpeg";
+import { useEffect, useRef, useState } from "react";
+import type { Encoder } from "../core/render/ffmpeg";
+import { EXPORT_PRESETS, exceedsDuration, findPreset } from "../core/render/presets";
+import { isPreset } from "../core/template/library";
 import { useT, useTDynamic } from "../i18n";
+import { isFinished, reservedOutputs, useQueue, type JobDraft } from "../queue";
 import { buildFileName, getSettings, useSettings } from "../settings";
-import { useApp, useTemplate } from "../store";
+import { fmtTime, useApp, useTemplate } from "../store";
+import { QueuePanel } from "./QueuePanel";
 
 export const ENCODER_LABEL: Record<Exclude<Encoder, "libx264">, string> = {
   h264_nvenc: "NVIDIA (NVENC)",
@@ -27,140 +28,159 @@ export async function refreshEncoders() {
   useApp.getState().set({ encoders: list.length ? list : ["libx264"] });
 }
 
+const fmtMax = (secs: number) => (secs >= 60 ? `${Math.round(secs / 60)} min` : `${secs} s`);
+
 export function ExportPanel() {
-  const template = useTemplate();
-  const { info, videoPath, encoders, render, set } = useApp();
-  const exp = useSettings((s) => s.settings.export);
-  const update = useSettings((s) => s.update);
   const t = useT();
   const td = useTDynamic();
-  const cancelled = useRef(false);
-  const encoder = effectiveEncoder(exp.encoder, encoders);
-  const fps = exp.fps === "source" ? (info && info.fps >= 50 ? 60 : 30) : exp.fps;
+  const template = useTemplate();
+  const { info, videoPath, inPoint, outPoint } = useApp();
+  const exp = useSettings((s) => s.settings.export);
+  const update = useSettings((s) => s.update);
+  const { jobs, currentId, open, setOpen, add } = useQueue();
+  const [menu, setMenu] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const preset = findPreset(exp.preset);
+  const duration = outPoint - inPoint;
+  const tooLong = exceedsDuration(preset, duration);
+  const pending = jobs.filter((j) => !isFinished(j)).length;
+  const current = jobs.find((j) => j.id === currentId);
+  const presetName = (id: string) => td(`presets.${id}.name`, id);
 
   useEffect(() => {
-    const offs = [
-      listen<{ progress: number; speed: string }>("render-progress", (e) => {
-        const cur = useApp.getState().render;
-        if (cur.state === "rendering") set({ render: { ...cur, ...e.payload } });
-      }),
-      listen<{ ok: boolean; error?: string }>("render-done", (e) => {
-        const cur = useApp.getState().render;
-        if (e.payload.ok && cur.state === "rendering") {
-          set({ render: { state: "done", output: cur.output } });
-          if (getSettings().export.revealAfter) revealItemInDir(cur.output).catch(() => {});
-        } else if (!e.payload.ok)
-          set({ render: cancelled.current ? { state: "idle" } : { state: "error", message: e.payload.error || "" } });
-        cancelled.current = false;
-      }),
-    ];
-    return () => offs.forEach((p) => p.then((off) => off()));
-  }, [set]);
+    if (!menu) return;
+    const close = (e: PointerEvent) => !menuRef.current?.contains(e.target as Node) && setMenu(false);
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [menu]);
 
-  const exportClip = async () => {
-    if (!info || !videoPath) return;
+  /** Copia del estado actual como trabajo de la cola. */
+  const draft = (presetId: string, output: string): JobDraft => {
     const s = useApp.getState();
-    const base = videoPath.replace(/^.*[\\/]/, "").replace(/\.[^.]+$/, "");
-    const fileName = buildFileName(exp.filePattern, { name: base, template: template.id, start: s.inPoint, end: s.outPoint });
-    const dir = exp.outputDir ?? videoPath.replace(/[\\/][^\\/]*$/, "");
-    const sep = dir.includes("/") && !dir.includes("\\") ? "/" : "\\";
-    const suggested = `${dir}${sep}${fileName}`;
+    const settings = getSettings().export;
+    const p = findPreset(presetId);
+    const base = settings.fps === "source" ? (s.info!.fps >= 50 ? 60 : 30) : settings.fps;
+    return {
+      input: s.videoPath!,
+      output,
+      video: s.info!,
+      template: structuredClone(template),
+      crops: structuredClone(s.crops),
+      start: s.inPoint,
+      end: s.outPoint,
+      presetId,
+      fps: Math.min(base, p.maxFps),
+      encoder: effectiveEncoder(settings.encoder, s.encoders),
+      quality: settings.quality,
+      audioBitrate: settings.audioBitrate,
+    };
+  };
 
+  const suggestedPath = (presetId: string, withSuffix: boolean) => {
+    const s = useApp.getState();
+    const name = s.videoPath!.replace(/^.*[\\/]/, "").replace(/\.[^.]+$/, "");
+    const tplName = isPreset(template.id) ? template.id : template.name || template.id;
+    let file = buildFileName(exp.filePattern, { name, template: tplName, start: s.inPoint, end: s.outPoint });
+    if (withSuffix) file = file.replace(/\.mp4$/, `-${findPreset(presetId).suffix}.mp4`);
+    const dir = exp.outputDir ?? s.videoPath!.replace(/[\\/][^\\/]*$/, "");
+    const sep = dir.includes("/") && !dir.includes("\\") ? "/" : "\\";
+    return `${dir}${sep}${file}`;
+  };
+
+  const unique = (path: string, extra: string[] = []) =>
+    invoke<string>("unique_path", { path, reserved: [...reservedOutputs(), ...extra] }).catch(() => path);
+
+  /** Exportar ahora con el preset elegido (pregunta dónde guardar si así está configurado). */
+  const exportNow = async () => {
+    if (!info || !videoPath) return;
+    const suggested = await unique(suggestedPath(preset.id, false));
     const output =
       !exp.askOutput && exp.outputDir
         ? suggested
         : await save({ defaultPath: suggested, filters: [{ name: t("export.fileType"), extensions: ["mp4"] }] });
     if (!output) return;
-
-    try {
-      set({ render: { state: "rendering", progress: 0, speed: "", output } });
-      const assets: Record<string, string> = {};
-      for (const spec of requiredAssets(template)) {
-        const bytes = await renderAssetPng(spec);
-        assets[spec.key] = await invoke<string>("write_temp_file", {
-          name: `${template.id}-${spec.key}.png`,
-          bytes: Array.from(bytes),
-        });
-      }
-      const args = buildRenderArgs({
-        template,
-        crops: s.crops,
-        video: info,
-        input: videoPath,
-        output,
-        start: s.inPoint,
-        end: s.outPoint,
-        fps,
-        encoder,
-        quality: exp.quality,
-        audioBitrate: exp.audioBitrate,
-        assets,
-      });
-      await invoke("render_clip", { args, duration: s.outPoint - s.inPoint });
-    } catch (err) {
-      const [code, ...rest] = String(err).split(":");
-      set({ render: { state: "error", message: td(`errors.${code}`, String(err), { detail: rest.join(":") }) } });
-    }
+    add([draft(preset.id, output)]);
   };
 
-  const busy = render.state === "rendering";
+  /** Añadir a la cola uno o varios presets (sin diálogos: usa la carpeta configurada o la del video). */
+  const addToQueue = async (ids: string[]) => {
+    if (!info || !videoPath || !ids.length) return;
+    const planned: string[] = [];
+    const drafts: JobDraft[] = [];
+    for (const id of ids) {
+      const out = await unique(suggestedPath(id, ids.length > 1), planned);
+      planned.push(out);
+      drafts.push(draft(id, out));
+    }
+    add(drafts);
+    setMenu(false);
+    setOpen(true);
+  };
 
   return (
     <div className="export">
-      <select
-        value={encoder}
-        onChange={(e) => update("export", { encoder: e.target.value as Encoder })}
-        disabled={busy}
-        title={t("export.encoder")}
-      >
-        {encoders.map((e) => (
-          <option key={e} value={e}>{e === "libx264" ? t("export.cpu") : ENCODER_LABEL[e]}</option>
+      <select value={preset.id} onChange={(e) => update("export", { preset: e.target.value })} title={t("export.preset")}>
+        {EXPORT_PRESETS.map((p) => (
+          <option key={p.id} value={p.id}>{presetName(p.id)}</option>
         ))}
       </select>
-      <select
-        value={fps}
-        onChange={(e) => update("export", { fps: Number(e.target.value) as 30 | 60 })}
-        disabled={busy}
-        title="FPS"
-      >
-        <option value={30}>30 fps</option>
-        <option value={60}>60 fps</option>
-      </select>
-      {busy ? (
-        <button
-          className="danger"
-          onClick={() => {
-            cancelled.current = true;
-            invoke("cancel_render");
-          }}
-        >
-          {t("export.cancel")}
-        </button>
-      ) : (
-        <button className="primary" disabled={!info} onClick={exportClip}>{t("export.export")}</button>
+      {tooLong && info && (
+        <span className="badge warn" title={t("export.tooLongTip", { preset: presetName(preset.id), max: fmtMax(preset.maxDuration!), len: fmtTime(duration) })}>
+          ⚠ {t("export.tooLong", { max: fmtMax(preset.maxDuration!) })}
+        </span>
       )}
-      <ExportStatus />
+      <button className="primary" disabled={!info} onClick={exportNow}>{t("export.export")}</button>
+
+      <div className="menu-anchor" ref={menuRef}>
+        <button
+          disabled={!info}
+          onClick={() => {
+            setPicked([preset.id]);
+            setMenu(!menu);
+          }}
+          title={t("export.addQueueTip")}
+        >
+          ＋ {t("export.addQueue")}
+        </button>
+        {menu && (
+          <div className="popover preset-menu">
+            <h4>{t("export.choosePresets")}</h4>
+            {EXPORT_PRESETS.map((p) => (
+              <label key={p.id} className="check-row">
+                <input
+                  type="checkbox"
+                  checked={picked.includes(p.id)}
+                  onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id))}
+                />
+                <span>
+                  {presetName(p.id)}
+                  <small>{td(`presets.${p.id}.desc`, "")}</small>
+                </span>
+                {exceedsDuration(p, duration) && <i className="warn-dot" title={t("export.tooLong", { max: fmtMax(p.maxDuration!) })}>⚠</i>}
+              </label>
+            ))}
+            <button className="primary" disabled={!picked.length} onClick={() => addToQueue(EXPORT_PRESETS.filter((p) => picked.includes(p.id)).map((p) => p.id))}>
+              {t("export.addN", { count: picked.length })}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="menu-anchor">
+        <button className={`queue-btn ${current ? "busy" : ""}`} onClick={() => setOpen(!open)} title={t("queue.title")}>
+          {current ? (
+            <>
+              <span className="mini-bar"><span style={{ width: `${current.progress * 100}%` }} /></span>
+              {Math.round(current.progress * 100)}%
+            </>
+          ) : (
+            t("queue.short")
+          )}
+          {pending > 0 && <b className="count">{pending}</b>}
+        </button>
+        {open && <QueuePanel onClose={() => setOpen(false)} />}
+      </div>
     </div>
   );
-}
-
-function ExportStatus() {
-  const render = useApp((s) => s.render);
-  const t = useT();
-  if (render.state === "rendering")
-    return (
-      <div className="status">
-        <div className="bar"><div style={{ width: `${render.progress * 100}%` }} /></div>
-        <span>{Math.round(render.progress * 100)}% {render.speed && `· ${render.speed}`}</span>
-      </div>
-    );
-  if (render.state === "done")
-    return (
-      <button className="status ok link" onClick={() => revealItemInDir(render.output)}>
-        {t("export.done")}
-      </button>
-    );
-  if (render.state === "error")
-    return <span className="status err" title={render.message}>{t("export.error")}</span>;
-  return null;
 }
