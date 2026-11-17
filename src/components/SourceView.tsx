@@ -65,7 +65,8 @@ export function SourceView() {
       if (!v.paused && v.currentTime >= outPoint) v.currentTime = inPoint;
       // Saltar los tramos quitados al reproducir (si no queda nada, vuelve al inicio)
       const app = useApp.getState();
-      if (!v.paused && (app.cuts.length || app.baseRemoved)) {
+      // (mientras busca no se salta otra vez, o se encadenan saltos y el video no avanza)
+      if (!v.paused && !v.seeking && (app.cuts.length || app.baseRemoved)) {
         const segs = segmentsOf(app);
         const to = skipRemoved(segs, v.currentTime);
         if (to === null) {

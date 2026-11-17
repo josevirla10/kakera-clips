@@ -64,6 +64,8 @@ describe("quitar tramos", () => {
   it("al reproducir salta los tramos quitados", () => {
     expect(skipRemoved(segs, 18)).toBe(18);
     expect(skipRemoved(segs, 22)).toBe(25);
+    // Tras saltar a 25 el video puede quedar un fotograma antes: no debe volver a saltar
+    expect(skipRemoved(segs, 24.98)).toBe(24.98);
     const tail = buildSegments([{ ...cut("z", 30, "t"), removed: true }], { templateId: "t" }, 10, 40);
     expect(skipRemoved(tail, 35)).toBeNull();
   });

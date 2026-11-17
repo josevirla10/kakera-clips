@@ -66,11 +66,16 @@ export const keptDuration = (segs: Segment[]) => keptSegments(segs).reduce((n, s
  * que se conserva, o null si no queda ninguno). Si `t` está en un tramo conservado, devuelve `t`.
  */
 export function skipRemoved(segs: Segment[], t: number): number | null {
-  const i = segmentAt(segs, t);
+  // Tras un salto el navegador ajusta currentTime al fotograma anterior (unos ms antes del
+  // destino): con la tolerancia ese instante cuenta como el tramo siguiente y no se vuelve a saltar.
+  const i = segmentAt(segs, t + SKIP_TOLERANCE);
   if (!segs[i]?.removed) return t;
   const next = segs.slice(i + 1).find((s) => !s.removed);
   return next ? next.start : null;
 }
+
+/** Margen para el ajuste a fotograma tras un salto (> 1 fotograma a 24 fps). */
+const SKIP_TOLERANCE = 0.06;
 
 /**
  * Silencios dentro del clip según la transcripción: huecos sin palabras de al menos `minGap`
