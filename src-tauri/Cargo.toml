@@ -3,7 +3,7 @@ name = "kakera-clips"
 version = "0.1.0"
 description = "Editor de clips verticales"
 authors = ["Kakera Labs"]
-license = "MIT"
+license = "GPL-3.0-or-later"
 repository = "https://github.com/josevirla10/kakera-clips"
 edition = "2024"
 

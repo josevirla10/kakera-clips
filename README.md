@@ -60,7 +60,9 @@ Copia cualquier archivo de `src/themes/` con otro nombre, cambia `_meta.name` y 
 Tauri 2 · React 19 · TypeScript · Zustand · Zod · FFmpeg
 
 ## Licencia
-[MIT](LICENSE) © 2026 Kakera Labs. Puedes usar, modificar y distribuir la app libremente, también con fines comerciales, siempre que mantengas el aviso de copyright y la licencia.
+[GPL-3.0](LICENSE) © 2026 Kakera Labs.
+
+Kakera Clips es software libre y gratuito: puedes usarlo para lo que quieras (también para clips que monetizas), estudiarlo, modificarlo y compartirlo. Si distribuyes la app o una versión modificada, debes mantener los créditos y el aviso de copyright, publicar el código fuente completo y hacerlo bajo esta misma licencia.
 
 ## Créditos
 Kakera Clips usa estos proyectos de terceros, cada uno con su propia licencia:
