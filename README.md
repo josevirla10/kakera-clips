@@ -82,6 +82,13 @@ Copia cualquier archivo de `src/themes/` con otro nombre, cambia `_meta.name` y 
 ## Stack
 Tauri 2 · React 19 · TypeScript · Zustand · Zod · FFmpeg
 
+## Privacidad y aviso legal
+- **Todo funciona en tu PC.** Kakera Clips no tiene cuentas ni telemetría, y no envía tus videos ni tus datos a ningún servidor.
+- **No se conecta a ninguna plataforma.** No descarga contenido de Twitch, YouTube, TikTok ni de ningún otro sitio, y no publica nada por ti: solo trabaja con archivos que ya tienes en tu equipo. Subir los clips es cosa tuya.
+- **Única conexión a internet:** la descarga opcional del motor y los modelos de subtítulos ([whisper.cpp](https://github.com/ggml-org/whisper.cpp) desde GitHub y [Hugging Face](https://huggingface.co/ggerganov/whisper.cpp)), y solo cuando tú la pides.
+- **Cada usuario es responsable de lo que hace con la app.** Asegúrate de tener derecho a usar y publicar el contenido que editas (videos, música, imágenes, logos) y de cumplir las normas de cada plataforma. Kakera Labs no se hace responsable del uso que se le dé.
+- La app se ofrece **"tal cual", sin garantías** de ningún tipo (ver [LICENSE](LICENSE)).
+
 ## Licencia
 [GPL-3.0](LICENSE) © 2026 Kakera Labs.
 
