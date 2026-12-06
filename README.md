@@ -9,6 +9,26 @@
   para TikTok, YouTube Shorts e Instagram Reels, combinando cámara y gameplay con plantillas.
 </p>
 
+<p align="center">
+  <a href="https://github.com/josevirla10/kakera-clips/releases/latest"><b>⬇ Descargar para Windows</b></a>
+</p>
+
+## Descargar
+1. Ve a [**Releases**](https://github.com/josevirla10/kakera-clips/releases/latest) y descarga `Kakera-Clips_x.x.x_x64-setup.exe`.
+2. Ejecútalo e instala. FFmpeg ya viene incluido; no hace falta instalar nada más.
+
+**Requisitos:** Windows 10 u 11 de 64 bits.
+
+> Como la app no está firmada digitalmente, Windows SmartScreen puede mostrar "Windows protegió tu PC". Pulsa **Más información → Ejecutar de todas formas**.
+
+## Cómo se usa
+1. Abre un video de tu stream (MP4, MKV, MOV…).
+2. Elige una plantilla y marca dónde están la cámara y el gameplay (o usa la detección automática).
+3. Ajusta el tramo en la línea de tiempo y, si quieres, añade título, subtítulos o cortes.
+4. Elige un preset (TikTok, Shorts, Reels…) y exporta.
+
+Pulsa `?` dentro de la app para ver todos los atajos de teclado.
+
 ## Características
 - **Plantillas de cámara + gameplay**: Split clásico, Cam flotante, Fondo blur, Reacción y 50/50
 - **Editor de diseño**: mueve y redimensiona los espacios sobre el 9:16 con imán y guías, esquinas hasta círculo, bordes, fondo de color o desenfocado, capas, deshacer y rehacer
@@ -28,21 +48,24 @@
 - **Momentos destacados**: analiza el audio del VOD y marca los picos (gritos, risas) para clipearlos al instante
 - **Proyectos**: guarda y reabre clips a medias (`.kproj`), recientes y "continuar donde lo dejaste"
 - Preset **YouTube Shorts 1440p** para streams de 1440p o más
+- **Interfaz ajustable**: paneles redimensionables, tamaño de la interfaz (Ctrl +/−), vista previa ligera para equipos modestos y ventana de atajos de teclado
 - **Multidioma** (español e inglés) y **temas** (claros y oscuros, o automático según Windows)
 
-## Requisitos para desarrollar
+## Desarrollo
+
+### Requisitos
 - Windows 10/11
 - [Node.js](https://nodejs.org) 20+ y [Rust](https://rustup.rs)
 - [FFmpeg](https://ffmpeg.org) en el PATH para el modo desarrollo (el instalador ya lo incluye)
 
-## Desarrollo
+### Comandos
 ```bash
 npm install
 npm run tauri dev     # app de escritorio
 npm test              # pruebas (incluye render real con FFmpeg)
 ```
 
-## Instalador
+### Compilar el instalador
 ```bash
 npm run build:app     # genera el instalador en src-tauri/target/release/bundle/nsis/
 ```
@@ -50,10 +73,10 @@ Descarga automáticamente FFmpeg (build oficial *gpl-shared* de [BtbN/FFmpeg-Bui
 
 FFmpeg se distribuye bajo licencia GPL; su licencia y el enlace al código fuente van incluidos junto a los binarios.
 
-## Agregar un idioma
+### Agregar un idioma
 Copia `src/i18n/locales/en.json` como `src/i18n/locales/<código>.json`, traduce los textos y cambia `_meta`. Se detecta automáticamente.
 
-## Agregar un tema
+### Agregar un tema
 Copia cualquier archivo de `src/themes/` con otro nombre, cambia `_meta.name` y los colores. Se detecta automáticamente.
 
 ## Stack
