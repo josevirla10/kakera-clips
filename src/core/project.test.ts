@@ -3,7 +3,7 @@ import { buildProject, parseProject, projectFileName, pushRecent, usedTemplateId
 import { DEFAULT_CROPS, PRESETS } from "./template/presets";
 
 const data: ProjectData = {
-  videoPath: String.raw`D:\Gameplays\stream.mp4`,
+  videoPath: String.raw`C:\Videos\stream.mp4`,
   inPoint: 34.5,
   outPoint: 64.5,
   templateId: "split-cam-top",
@@ -38,7 +38,7 @@ describe("proyectos .kproj", () => {
   });
   it("plantillas usadas, nombre de archivo y recientes", () => {
     expect(usedTemplateIds(data)).toEqual(["split-cam-top", "reaction"]);
-    expect(projectFileName(String.raw`D:\Gameplays\2026-11-14 15-45-48.mp4`)).toBe("2026-11-14 15-45-48.kproj");
+    expect(projectFileName(String.raw`C:\Videos\2026-01-01 20-00-00.mp4`)).toBe("2026-01-01 20-00-00.kproj");
     expect(pushRecent(["b", "A", "c"], "a", 3)).toEqual(["a", "b", "c"]);
   });
 });

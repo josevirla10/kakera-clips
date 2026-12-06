@@ -58,3 +58,20 @@ Copia cualquier archivo de `src/themes/` con otro nombre, cambia `_meta.name` y 
 
 ## Stack
 Tauri 2 · React 19 · TypeScript · Zustand · Zod · FFmpeg
+
+## Licencia
+[MIT](LICENSE) © 2026 Kakera Labs. Puedes usar, modificar y distribuir la app libremente, también con fines comerciales, siempre que mantengas el aviso de copyright y la licencia.
+
+## Créditos
+Kakera Clips usa estos proyectos de terceros, cada uno con su propia licencia:
+
+| Proyecto | Uso | Licencia |
+|---|---|---|
+| [FFmpeg](https://ffmpeg.org) | Render y análisis de video (incluido en el instalador) | GPL |
+| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) y modelos [Whisper](https://github.com/openai/whisper) | Subtítulos automáticos (se descargan desde la app) | MIT |
+| [MediaPipe](https://github.com/google-ai-edge/mediapipe) (modelo BlazeFace) | Detección de la cámara | Apache 2.0 |
+| [Simple Icons](https://simpleicons.org) | Iconos de redes sociales | CC0 |
+| Montserrat, Poppins, Bebas Neue, Anton, Luckiest Guy (vía [Fontsource](https://fontsource.org)) | Fuentes de los textos | SIL Open Font License 1.1 |
+| [Tauri](https://tauri.app), [React](https://react.dev), [Zustand](https://github.com/pmndrs/zustand), [Zod](https://zod.dev) | Base de la app | MIT / Apache 2.0 |
+
+Los nombres y logos de las plataformas (Twitch, TikTok, YouTube, etc.) son marcas de sus respectivos dueños; la app no está afiliada a ninguna de ellas.

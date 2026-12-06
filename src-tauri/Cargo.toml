@@ -2,7 +2,9 @@
 name = "kakera-clips"
 version = "0.1.0"
 description = "Editor de clips verticales"
-authors = ["you"]
+authors = ["Kakera Labs"]
+license = "MIT"
+repository = "https://github.com/josevirla10/kakera-clips"
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
